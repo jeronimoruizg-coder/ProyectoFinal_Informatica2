@@ -31,7 +31,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
 qt_add_executable(ProyectoFinalJuego
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
-        juego.h juego.cpp
+
 
         dexter.h dexter.cpp
         enemigos.h enemigos.cpp
@@ -62,6 +62,7 @@ qt_add_executable(ProyectoFinalJuego
         NieblaNivel2.qrc
         MonoNivel2.qrc
         PoderesNivel2.qrc
+        AudioNivel2.qrc
 
     )
 # Define target properties for Android with Qt 6 as:

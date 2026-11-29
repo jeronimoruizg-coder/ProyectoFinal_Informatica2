@@ -20,6 +20,11 @@ private:
     std::vector<float> muertesX;
     std::vector<float> muertesY;
 
+    // Eventos para los efectos de sonido (igual que en el nivel 1)
+    bool eventoExplosion;
+    bool eventoDano;
+    bool eventoBeneficio;
+
     Mapa mapa;
     Dexter dexter;
     bool dificil;
@@ -111,6 +116,11 @@ public:
     float getMuerteX(int i) const;
     float getMuerteY(int i) const;
     void limpiarMuertes();
+
+    // La vista pregunta si paso algo para reproducir el sonido
+    bool huboExplosion();
+    bool huboDano();
+    bool huboBeneficio();
 
     const std::vector<Mono*> &getMonos() const;
     const std::vector<Beneficios*> &getBeneficios() const;

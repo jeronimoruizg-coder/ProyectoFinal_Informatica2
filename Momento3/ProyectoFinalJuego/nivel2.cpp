@@ -26,6 +26,11 @@ void Nivel2::reiniciar()
     mapa.reiniciar();
     dexter.iniciarNivel2();
     limpiarMuertes();
+
+    eventoExplosion = false;
+    eventoDano = false;
+    eventoBeneficio = false;
+
     crearEnemigos();
     crearBeneficios();
 }
@@ -37,6 +42,7 @@ void Nivel2::actualizar(int dirX, int dirY, float intervaloTiempo)
     {
         return;
     }
+        int vidasAntes = dexter.getVidas();
 
     moverDexter(dirX, dirY, intervaloTiempo);
     empujarDexter(intervaloTiempo);
@@ -52,6 +58,12 @@ void Nivel2::actualizar(int dirX, int dirY, float intervaloTiempo)
     actualizarMonos(intervaloTiempo);
 
     revisarPuerta();
+
+    // Si perdio una vida en este cuadro, avisamos para el sonido
+    if (dexter.getVidas() < vidasAntes)
+    {
+        eventoDano = true;
+    }
 }
 
 //--------------------------------------------------- Bombas ----------------------------------//
@@ -175,8 +187,9 @@ bool Nivel2::dexterChocaConBomba()
 // la inteligencia aprende si le pego a Dexter o no
 void Nivel2::explotarBomba(int indice)
 {
+    eventoExplosion = true;
     Bomba *bomba = bombas[indice];
-    bomba->explotar(mapa);
+    bomba->explotar(mapa   );
 
     // (las semillas para abrir camino tienen opcion -1 y no cuentan)
     if (bomba->esSemillaDelMono() && bomba->getOpcionUsada() >= 0)
@@ -599,6 +612,7 @@ void Nivel2::actualizarBeneficios()
             beneficio->getFila() == getFilaDexter() &&
             beneficio->getColumna() == getColumnaDexter())
         {
+            eventoBeneficio = true;
             if (beneficio->getTipo() == Beneficios::SUERO)
             {
                 dexter.activarSueroNivel2();
@@ -742,4 +756,28 @@ void Nivel2::limpiarMuertes()
     muertesTipo.clear();
     muertesX.clear();
     muertesY.clear();
+}
+
+//------------------------------------- Sonido ------------------------------------//
+// Devuelven si paso el evento y lo apagan, para que suene una sola vez
+
+bool Nivel2::huboExplosion()
+{
+    bool resultado = eventoExplosion;
+    eventoExplosion = false;
+    return resultado;
+}
+
+bool Nivel2::huboDano()
+{
+    bool resultado = eventoDano;
+    eventoDano = false;
+    return resultado;
+}
+
+bool Nivel2::huboBeneficio()
+{
+    bool resultado = eventoBeneficio;
+    eventoBeneficio = false;
+    return resultado;
 }

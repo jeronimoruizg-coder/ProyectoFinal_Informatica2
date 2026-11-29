@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/audios">
+        <file alias="musica_nivel2.wav">audios/musica_nivel2.wav</file>
+        <file alias="muerte_niebla.wav">audios/muerte_niebla.wav</file>
+        <file alias="muerte_mono.wav">audios/muerte_mono.wav</file>
+        <file alias="puerta_abierta.wav">audios/puerta_abierta.wav</file>
+        <file alias="disparo.wav">audios/disparo.wav</file>
+    </qresource>
+</RCC>
