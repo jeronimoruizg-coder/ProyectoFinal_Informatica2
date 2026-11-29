@@ -180,9 +180,19 @@ private:
     void actualizarDisparosGraficos();
 
     // Muestra cuanto le queda a cada power-up
-    QGraphicsTextItem *textoPoderes;
-    void actualizarTextoPoderes();
+    // Cajitas del costado izquierdo (mismo estilo del nivel 1)
+    QGraphicsRectItem *fondoSuero;
+    QGraphicsTextItem *textoSuero;
+    QGraphicsRectItem *fondoPistola;
+    QGraphicsTextItem *textoPistola;
+    QGraphicsRectItem *fondoAnuncio;
+    QGraphicsTextItem *textoAnuncio;
+    int cuadrosAnuncio;    // cuadros que le quedan al anuncio de la pistola
+    bool teniaPistola;     // para saber el momento en que la recoge
 
+    QGraphicsTextItem *crearCajita(float x, float y, float ancho, float alto,
+                                   QGraphicsRectItem *&fondo);
+    void actualizarTextoPoderes();
     // Cuenta los cuadros del juego (para hacer parpadear cosas)
     int contadorCuadros;
 

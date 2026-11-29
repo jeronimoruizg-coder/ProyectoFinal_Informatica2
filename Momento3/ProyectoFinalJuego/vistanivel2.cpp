@@ -63,20 +63,29 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
 
     actualizarDexter();
 
-    // Contador de vidas
-    textoVidas = escena->addText("");
-    textoVidas->setDefaultTextColor(Qt::white);
-    textoVidas->setFont(QFont("Arial", 18, QFont::Bold));
-    textoVidas->setPos(20, 15);
-    textoVidas->setZValue(20);
+    // Contador de vidas, en cajita como en el nivel 1
+    QGraphicsRectItem *fondoVidas;
+    textoVidas = crearCajita(20, 20, 245, 54, fondoVidas);
     actualizarContadorVidas();
 
-    // Texto de los power-ups, debajo de las vidas
-    textoPoderes = escena->addText("");
-    textoPoderes->setDefaultTextColor(Qt::white);
-    textoPoderes->setFont(QFont("Arial", 14, QFont::Bold));
-    textoPoderes->setPos(20, 55);
-    textoPoderes->setZValue(20);
+    // Cajitas de los power-ups: solo se ven cuando estan activos
+    textoSuero = crearCajita(20, 84, 245, 54, fondoSuero);
+    textoPistola = crearCajita(20, 148, 245, 84, fondoPistola);
+
+    // Anuncio que sale al recoger la pistola
+    textoAnuncio = crearCajita(20, 242, 245, 110, fondoAnuncio);
+    textoAnuncio->setFont(QFont("Consolas", 13, QFont::Bold));
+    textoAnuncio->setPlainText("¡Pistola de veneno!\nPresiona J para\ndisparar.\nTienes 5 disparos.");
+
+    fondoSuero->hide();
+    textoSuero->hide();
+    fondoPistola->hide();
+    textoPistola->hide();
+    fondoAnuncio->hide();
+    textoAnuncio->hide();
+
+    cuadrosAnuncio = 0;
+    teniaPistola = false;
 
     // Detalles de la vista
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -372,7 +381,7 @@ void VistaNivel2::actualizarDexter()
 
 void VistaNivel2::actualizarContadorVidas()
 {
-    QString nuevoTexto = "Vidas: " + QString::number(nivel.getDexter().getVidas());
+    QString nuevoTexto = "Vidas: " + QString::number(nivel.getDexter().getVidas()) + " / 3";
 
     // Solo cambiamos el texto cuando cambia el numero
     if (textoVidas->toPlainText() != nuevoTexto)
@@ -1036,25 +1045,83 @@ void VistaNivel2::actualizarDisparosGraficos()
     }
 }
 
+// Crea una cajita con el mismo estilo de los contadores del nivel 1
+// y devuelve el texto que va adentro
+QGraphicsTextItem *VistaNivel2::crearCajita(float x, float y, float ancho, float alto,
+                                            QGraphicsRectItem *&fondo)
+{
+    fondo = escena->addRect(x, y, ancho, alto,
+                            QPen(QColor(140, 170, 112), 2),
+                            QBrush(QColor(38, 59, 52)));
+    fondo->setZValue(20);
+
+    QGraphicsTextItem *texto = escena->addText("");
+    texto->setFont(QFont("Consolas", 16, QFont::Bold));
+    texto->setDefaultTextColor(QColor(255, 245, 217));
+    texto->setPos(x + 10, y + 10);
+    texto->setZValue(21);
+
+    return texto;
+}
+
 void VistaNivel2::actualizarTextoPoderes()
 {
     Dexter &dexter = nivel.getDexter();
-    QString nuevoTexto = "";
 
-    // Solo mostramos los power-ups que estan activos (segundos sin decimales)
+    // Suero: solo se ve mientras dura (segundos sin decimales)
     if (dexter.getTiempoSuero() > 0)
     {
-        nuevoTexto += "Suero: " + QString::number((int)dexter.getTiempoSuero() + 1) + " s\n";
+        QString nuevoTexto = "Suero: " + QString::number((int)dexter.getTiempoSuero() + 1) + " s";
+        if (textoSuero->toPlainText() != nuevoTexto)
+        {
+            textoSuero->setPlainText(nuevoTexto);
+        }
+        fondoSuero->show();
+        textoSuero->show();
     }
-    if (dexter.tienePistola())
+    else
     {
-        nuevoTexto += "Pistola (J): " + QString::number((int)dexter.getTiempoPistola() + 1) + " s, " +
-                      QString::number(dexter.getDisparosRestantes()) + " disparos";
+        fondoSuero->hide();
+        textoSuero->hide();
     }
 
-    if (textoPoderes->toPlainText() != nuevoTexto)
+    // Pistola: tiempo que le queda y disparos restantes
+    if (dexter.tienePistola())
     {
-        textoPoderes->setPlainText(nuevoTexto);
+        // Si antes no tenia pistola, la acaba de recoger: mostramos el anuncio 4 s
+        if (!teniaPistola)
+        {
+            cuadrosAnuncio = 500;   // unos 8 segundos
+        }
+
+        QString nuevoTexto = "Pistola (J): " + QString::number((int)dexter.getTiempoPistola() + 1) +
+                             " s\nDisparos: " + QString::number(dexter.getDisparosRestantes()) + " / 5";
+        if (textoPistola->toPlainText() != nuevoTexto)
+        {
+            textoPistola->setPlainText(nuevoTexto);
+        }
+        fondoPistola->show();
+        textoPistola->show();
+    }
+    else
+    {
+        fondoPistola->hide();
+        textoPistola->hide();
+        cuadrosAnuncio = 0;   // si se acaba la pistola, el anuncio tambien
+    }
+    teniaPistola = dexter.tienePistola();
+
+    // Anuncio de la pistola
+    if (cuadrosAnuncio > 0)
+    {
+        fondoAnuncio->show();
+        textoAnuncio->show();
+        cuadrosAnuncio--;
+    }
+    else
+    {
+        fondoAnuncio->hide();
+        textoAnuncio->hide();
     }
 }
 
