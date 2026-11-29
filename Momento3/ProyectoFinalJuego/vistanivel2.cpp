@@ -47,6 +47,7 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
         cargarSpritesDexter();
         cargarSpritesBomba();
         cargarSpritesArmadillo();
+        cargarSpritesNiebla();
         spritesCargados = true;
     }
     catch (const std::runtime_error &error)
@@ -564,10 +565,9 @@ void VistaNivel2::actualizarNieblasGraficas()
     // Mismo truco que con las bombas: una figura por niebla
     while (figurasNieblas.size() < nieblas.size())
     {
-        QGraphicsEllipseItem *figura = escena->addEllipse(
-            0, 0, nieblas[0]->getAncho(), nieblas[0]->getAlto(),
-            QPen(Qt::NoPen), QBrush(QColor(230, 230, 255, 170)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(8);
+        figura->setOpacity(0.85);   // un poco transparente, es niebla
         figurasNieblas.push_back(figura);
     }
 
@@ -577,10 +577,33 @@ void VistaNivel2::actualizarNieblasGraficas()
         figurasNieblas.pop_back();
     }
 
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     for (int i = 0; i < (int)nieblas.size(); i++)
     {
-        figurasNieblas[i]->setPos(MARGEN_X + nieblas[i]->getX(),
-                                  MARGEN_Y + nieblas[i]->getY());
+        Niebla *niebla = nieblas[i];
+
+        // Hacia donde va: 0 abajo, 1 arriba, 2 izquierda, 3 derecha
+        int direccion;
+        if (niebla->esHorizontal())
+        {
+            direccion = (niebla->getDireccion() > 0) ? 3 : 2;
+        }
+        else
+        {
+            direccion = (niebla->getDireccion() > 0) ? 0 : 1;
+        }
+
+        // Ondula despacio: cambia de fotograma cada 8 cuadros
+        figurasNieblas[i]->setPixmap(nieblaFlotando[direccion][(contadorCuadros / 8) % 6]);
+
+        // La imagen mide 80x80: la centramos sobre la niebla (40x40)
+        float centroX = niebla->getX() + niebla->getAncho() / 2;
+        float centroY = niebla->getY() + niebla->getAlto() / 2;
+        figurasNieblas[i]->setPos(MARGEN_X + centroX - 40, MARGEN_Y + centroY - 40);
     }
 }
 
@@ -1105,13 +1128,31 @@ void VistaNivel2::actualizarMuertesGraficas()
 
         int fotograma = (25 - cuadrosMuertes[i]) / 5;
 
-        // Por ahora solo el armadillo tiene animacion de muerte
+        // Cada enemigo tiene su propia animacion de muerte
         if (spritesCargados && tiposMuertes[i] == Nivel2::MUERTE_ARMADILLO)
         {
             figurasMuertes[i]->setPixmap(armadilloMuerte[fotograma]);
+        }
+        else if (spritesCargados && tiposMuertes[i] == Nivel2::MUERTE_NIEBLA)
+        {
+            figurasMuertes[i]->setPixmap(nieblaMuerte[fotograma]);
+            figurasMuertes[i]->setOpacity(0.85);
         }
 
         cuadrosMuertes[i]--;
         i++;
     }
+}
+
+void VistaNivel2::cargarSpritesNiebla()
+{
+    QString ruta = ":/sprites/nivel2/niebla/";
+    QString direcciones[4] = {"abajo", "arriba", "izquierda", "derecha"};
+
+    for (int d = 0; d < 4; d++)
+    {
+        cargarAnimacion(nieblaFlotando[d], ruta + "flotando/flotando_" + direcciones[d], 6);
+    }
+
+    cargarAnimacion(nieblaMuerte, ruta + "muerte/muerte", 5);
 }

@@ -76,3 +76,6 @@ bool Niebla::estaViva() const
 {
     return viva;
 }
+
+bool Niebla::esHorizontal() const { return horizontal; }
+int Niebla::getDireccion() const { return direccion; }

@@ -1,0 +1,33 @@
+<RCC>
+  <qresource prefix="/">
+    <file>sprites/nivel2/niebla/flotando/flotando_abajo_00.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_abajo_01.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_abajo_02.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_abajo_03.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_abajo_04.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_abajo_05.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_arriba_00.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_arriba_01.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_arriba_02.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_arriba_03.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_arriba_04.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_arriba_05.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_derecha_00.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_derecha_01.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_derecha_02.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_derecha_03.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_derecha_04.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_derecha_05.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_izquierda_00.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_izquierda_01.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_izquierda_02.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_izquierda_03.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_izquierda_04.png</file>
+    <file>sprites/nivel2/niebla/flotando/flotando_izquierda_05.png</file>
+    <file>sprites/nivel2/niebla/muerte/muerte_00.png</file>
+    <file>sprites/nivel2/niebla/muerte/muerte_01.png</file>
+    <file>sprites/nivel2/niebla/muerte/muerte_02.png</file>
+    <file>sprites/nivel2/niebla/muerte/muerte_03.png</file>
+    <file>sprites/nivel2/niebla/muerte/muerte_04.png</file>
+  </qresource>
+</RCC>
