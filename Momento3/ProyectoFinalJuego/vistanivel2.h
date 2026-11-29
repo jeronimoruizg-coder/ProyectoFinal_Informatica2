@@ -31,10 +31,28 @@ private:
     static const int MARGEN_Y = 48;
 
     //--------------------------------------------------- Mapa -------------------------------------//
-    QGraphicsRectItem *figurasCasillas[Mapa::FILAS][Mapa::COLUMNAS];
+    // Capa 1: el piso, en todas las casillas
+    QGraphicsPixmapItem *figurasPiso[Mapa::FILAS][Mapa::COLUMNAS];
+    // Capa 2: paredes y puerta encima del piso (se esconde en los pasillos)
+    QGraphicsPixmapItem *figurasCasillas[Mapa::FILAS][Mapa::COLUMNAS];
+
+    // Para la animacion de la caja rompiendose
+    int tipoAnterior[Mapa::FILAS][Mapa::COLUMNAS];
+    int cuadrosRompiendose[Mapa::FILAS][Mapa::COLUMNAS];
+
     void crearMapa();
     void actualizarMapaGrafico();
     QColor colorCasilla(int tipo);
+
+    // Sprites del mapa
+    std::vector<QPixmap> spritesPiso;
+    std::vector<QPixmap> spritesParedFija;
+    std::vector<QPixmap> spritesParedRompible;
+    std::vector<QPixmap> spritesRompiendose;
+    std::vector<QPixmap> spritesPuertaCerrada;
+    std::vector<QPixmap> spritesPuertaAbierta;
+    void cargarSpritesMapa();
+
 
     //--------------------------------------------------- Dexter -----------------------------------//
     QGraphicsPixmapItem *figuraDexter;

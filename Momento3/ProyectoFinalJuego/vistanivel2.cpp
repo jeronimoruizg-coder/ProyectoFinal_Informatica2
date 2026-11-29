@@ -24,8 +24,6 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     setScene(escena);
     escena->setBackgroundBrush(QBrush(QColor(30, 30, 40)));
 
-    crearMapa();
-
     // Dexter ahora es una imagen; empieza vacia hasta cargar los sprites
     figuraDexter = escena->addPixmap(QPixmap());
     figuraDexter->setZValue(10);
@@ -34,6 +32,18 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     spritesCargados = false;
     try
     {
+        // Fondo del nivel 2 (igual que el del nivel 1, detras de todo)
+        QPixmap fondo(":/escenarios/fondo_nivel2.png");
+        if (fondo.isNull())
+        {
+            throw std::runtime_error("No se pudo cargar el escenario del nivel 2");
+        }
+
+        QGraphicsPixmapItem *figuraFondo = escena->addPixmap(fondo);
+        figuraFondo->setPos(0, 0);
+        figuraFondo->setZValue(-100);
+
+        cargarSpritesMapa();
         cargarSpritesDexter();
         cargarSpritesBomba();
         spritesCargados = true;
@@ -42,6 +52,10 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     {
         QMessageBox::critical(this, "Error de recursos", error.what());
     }
+
+    // El mapa se crea despues de cargar los sprites
+    crearMapa();
+    actualizarMapaGrafico();
 
     actualizarDexter();
 
@@ -121,29 +135,89 @@ void VistaNivel2::crearMapa()
     {
         for (int c = 0; c < Mapa::COLUMNAS; c++)
         {
-            figurasCasillas[f][c] = escena->addRect(
-                MARGEN_X + c * tam, MARGEN_Y + f * tam, tam, tam,
-                QPen(QColor(0, 0, 0, 60)),
-                QBrush(colorCasilla(mapa.getCasilla(f, c))));
+            // Capa 1: piso. Alternamos las 3 variaciones con una cuenta
+            // que siempre da lo mismo para la misma casilla
+            figurasPiso[f][c] = escena->addPixmap(QPixmap());
+            figurasPiso[f][c]->setPos(MARGEN_X + c * tam, MARGEN_Y + f * tam);
+            figurasPiso[f][c]->setZValue(0);
+
+            if (spritesCargados)
+            {
+                figurasPiso[f][c]->setPixmap(spritesPiso[(f * 7 + c * 3) % 3]);
+            }
+
+            // Capa 2: paredes y puerta (la imagen se pone en actualizarMapaGrafico)
+            figurasCasillas[f][c] = escena->addPixmap(QPixmap());
+            figurasCasillas[f][c]->setPos(MARGEN_X + c * tam, MARGEN_Y + f * tam);
+            figurasCasillas[f][c]->setZValue(1);
+
+            tipoAnterior[f][c] = mapa.getCasilla(f, c);
+            cuadrosRompiendose[f][c] = 0;
         }
     }
 }
 
-// Repinta las casillas que cambiaron (paredes rotas o puerta abierta)
+// Revisa cada casilla del mapa y le pone la imagen que toca:
+// roca, caja, puerta (roja o verde) o nada si es pasillo.
+// Si una caja se acaba de romper, muestra la animacion de las astillas
 void VistaNivel2::actualizarMapaGrafico()
 {
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     Mapa &mapa = nivel.getMapa();
 
     for (int f = 0; f < Mapa::FILAS; f++)
     {
         for (int c = 0; c < Mapa::COLUMNAS; c++)
         {
-            QColor nuevoColor = colorCasilla(mapa.getCasilla(f, c));
+            int tipo = mapa.getCasilla(f, c);
+            QGraphicsPixmapItem *figura = figurasCasillas[f][c];
 
-            // Solo cambiamos el color si es distinto al actual
-            if (figurasCasillas[f][c]->brush().color() != nuevoColor)
+            // Si antes era caja y ahora es pasillo, se acaba de romper
+            if (tipoAnterior[f][c] == Mapa::PARED_ROMPIBLE && tipo == Mapa::PASILLO)
             {
-                figurasCasillas[f][c]->setBrush(QBrush(nuevoColor));
+                cuadrosRompiendose[f][c] = 25;   // 5 fotogramas x 5 cuadros
+            }
+            tipoAnterior[f][c] = tipo;
+
+            if (cuadrosRompiendose[f][c] > 0)
+            {
+                // Caja rompiendose: avanza un fotograma cada 5 cuadros
+                int fotograma = (25 - cuadrosRompiendose[f][c]) / 5;
+                figura->setPixmap(spritesRompiendose[fotograma]);
+                figura->show();
+                cuadrosRompiendose[f][c]--;
+            }
+            else if (tipo == Mapa::PARED_FIJA)
+            {
+                figura->setPixmap(spritesParedFija[0]);
+                figura->show();
+            }
+            else if (tipo == Mapa::PARED_ROMPIBLE)
+            {
+                figura->setPixmap(spritesParedRompible[0]);
+                figura->show();
+            }
+            else if (tipo == Mapa::PUERTA)
+            {
+                // Luz roja si esta cerrada, verde si ya se abrio
+                if (mapa.estaPuertaAbierta())
+                {
+                    figura->setPixmap(spritesPuertaAbierta[0]);
+                }
+                else
+                {
+                    figura->setPixmap(spritesPuertaCerrada[0]);
+                }
+                figura->show();
+            }
+            else
+            {
+                // Pasillo: solo se ve el piso de abajo
+                figura->hide();
             }
         }
     }
@@ -934,4 +1008,14 @@ void VistaNivel2::cargarSpritesBomba()
     {
         throw std::runtime_error("No se pudo cargar la semilla del nivel 1");
     }
+}
+
+void VistaNivel2::cargarSpritesMapa()
+{
+    cargarAnimacion(spritesPiso, ":/sprites/nivel2/mapa/piso/piso", 3);
+    cargarAnimacion(spritesParedFija, ":/sprites/nivel2/mapa/pared_fija/pared_fija", 1);
+    cargarAnimacion(spritesParedRompible, ":/sprites/nivel2/mapa/pared_rompible/pared_rompible", 1);
+    cargarAnimacion(spritesRompiendose, ":/sprites/nivel2/mapa/rompiendose/rompiendose", 5);
+    cargarAnimacion(spritesPuertaCerrada, ":/sprites/nivel2/mapa/puerta/puerta_cerrada", 1);
+    cargarAnimacion(spritesPuertaAbierta, ":/sprites/nivel2/mapa/puerta/puerta_abierta", 1);
 }
