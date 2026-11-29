@@ -156,8 +156,14 @@ private:
     void actualizarMuertesGraficas();
 
     // Una figura por cada mono vivo
-    std::vector<QGraphicsRectItem*> figurasMonos;
+    std::vector<QGraphicsPixmapItem*> figurasMonos;
     void actualizarMonosGraficos();
+
+    // Sprites del mono: 0 = abajo, 1 = arriba, 2 = izquierda, 3 = derecha
+    std::vector<QPixmap> monoCaminata[4];
+    std::vector<QPixmap> monoLanzando[4];
+    std::vector<QPixmap> monoMuerte;
+    void cargarSpritesMono();
 
     //--------------------------------------------------- Power-ups --------------------------------//
     // Una figura por cada power-up y por cada disparo

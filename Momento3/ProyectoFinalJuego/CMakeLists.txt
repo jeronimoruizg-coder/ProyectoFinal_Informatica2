@@ -60,6 +60,7 @@ qt_add_executable(ProyectoFinalJuego
         MapaNivel2.qrc
         ArmadilloNivel2.qrc
         NieblaNivel2.qrc
+        MonoNivel2.qrc
 
     )
 # Define target properties for Android with Qt 6 as:

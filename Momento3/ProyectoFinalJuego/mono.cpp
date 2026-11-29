@@ -28,6 +28,10 @@ Mono::Mono(int filaInicial, int columnaInicial)
     filaObjetivo = 0;
     columnaObjetivo = 0;
     distanciaAnteriorDexter = 100;
+
+    tiempoLanzando = 0;
+    dirLanzamientoFila = 1;
+    dirLanzamientoColumna = 0;
 }
 
 void Mono::actualizar(float intervaloTiempo, Mapa &mapa, const std::vector<Bomba*> &bombas,
@@ -37,6 +41,12 @@ void Mono::actualizar(float intervaloTiempo, Mapa &mapa, const std::vector<Bomba
     if (!vivo)
     {
         return;
+    }
+
+    // Tiempo que le queda a la animacion de lanzar
+    if (tiempoLanzando > 0)
+    {
+        tiempoLanzando -= intervaloTiempo;
     }
 
     if (tiempoRecarga > 0)
@@ -475,6 +485,15 @@ int Mono::getColumnaObjetivo() const
 void Mono::confirmarLanzamiento()
 {
     lanzamientoPendiente = false;
+
+    // Arranca la animacion de lanzar mirando hacia donde tiro la semilla
+    tiempoLanzando = 0.32;
+    dirLanzamientoFila = 0;
+    dirLanzamientoColumna = 0;
+    if (filaObjetivo > fila) dirLanzamientoFila = 1;
+    if (filaObjetivo < fila) dirLanzamientoFila = -1;
+    if (columnaObjetivo > columna) dirLanzamientoColumna = 1;
+    if (columnaObjetivo < columna) dirLanzamientoColumna = -1;
 }
 
 void Mono::setEstrategia(int nuevaEstrategia)
@@ -511,3 +530,10 @@ bool Mono::estaVivo() const
 {
     return vivo;
 }
+
+int Mono::getDirFila() const { return dirFila; }
+int Mono::getDirColumna() const { return dirColumna; }
+bool Mono::estaLanzando() const { return tiempoLanzando > 0; }
+float Mono::getTiempoLanzando() const { return tiempoLanzando; }
+int Mono::getDirLanzamientoFila() const { return dirLanzamientoFila; }
+int Mono::getDirLanzamientoColumna() const { return dirLanzamientoColumna; }
