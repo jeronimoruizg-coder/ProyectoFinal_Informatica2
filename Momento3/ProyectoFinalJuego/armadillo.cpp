@@ -293,3 +293,7 @@ bool Armadillo::estaEmbistiendo() const
 {
     return estado == EMBISTIENDO;
 }
+
+int Armadillo::getDirFila() const { return dirFila; }
+int Armadillo::getDirColumna() const { return dirColumna; }
+float Armadillo::getTiempoEstado() const { return tiempoEstado; }

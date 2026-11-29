@@ -15,6 +15,11 @@
 class Nivel2
 {
 private:
+    // Enemigos que murieron en este cuadro (la vista los usa para la animacion)
+    std::vector<int> muertesTipo;
+    std::vector<float> muertesX;
+    std::vector<float> muertesY;
+
     Mapa mapa;
     Dexter dexter;
     bool dificil;
@@ -96,6 +101,17 @@ public:
     const std::vector<Bomba*> &getBombas() const;
     const std::vector<Niebla*> &getNieblas() const;
     const std::vector<Armadillo*> &getArmadillos() const;
+
+    // Muertes de enemigos para las animaciones
+    static constexpr int MUERTE_NIEBLA = 0;
+    static constexpr int MUERTE_ARMADILLO = 1;
+    static constexpr int MUERTE_MONO = 2;
+    int getCantidadMuertes() const;
+    int getMuerteTipo(int i) const;
+    float getMuerteX(int i) const;
+    float getMuerteY(int i) const;
+    void limpiarMuertes();
+
     const std::vector<Mono*> &getMonos() const;
     const std::vector<Beneficios*> &getBeneficios() const;
     const std::vector<DisparoVeneno*> &getDisparos() const;

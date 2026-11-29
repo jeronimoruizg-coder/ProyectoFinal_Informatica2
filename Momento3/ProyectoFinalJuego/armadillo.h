@@ -58,6 +58,11 @@ public:
     bool estaPreparando() const;
     bool estaAturdido() const;
     bool estaEmbistiendo() const;
+
+    // Para que la vista sepa que animacion mostrar
+    int getDirFila() const;
+    int getDirColumna() const;
+    float getTiempoEstado() const;
 };
 
 #endif // ARMADILLO_H

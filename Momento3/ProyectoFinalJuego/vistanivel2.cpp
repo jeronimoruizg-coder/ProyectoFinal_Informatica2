@@ -46,6 +46,7 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
         cargarSpritesMapa();
         cargarSpritesDexter();
         cargarSpritesBomba();
+        cargarSpritesArmadillo();
         spritesCargados = true;
     }
     catch (const std::runtime_error &error)
@@ -590,9 +591,7 @@ void VistaNivel2::actualizarArmadillosGraficos()
     // Una figura por armadillo
     while (figurasArmadillos.size() < armadillos.size())
     {
-        QGraphicsRectItem *figura = escena->addRect(
-            0, 0, armadillos[0]->getAncho(), armadillos[0]->getAlto(),
-            QPen(Qt::black, 2), QBrush(QColor(110, 75, 40)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(9);
         figurasArmadillos.push_back(figura);
     }
@@ -603,32 +602,68 @@ void VistaNivel2::actualizarArmadillosGraficos()
         figurasArmadillos.pop_back();
     }
 
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     for (int i = 0; i < (int)armadillos.size(); i++)
     {
-        figurasArmadillos[i]->setPos(MARGEN_X + armadillos[i]->getX(),
-                                     MARGEN_Y + armadillos[i]->getY());
+        Armadillo *armadillo = armadillos[i];
 
-        // El color avisa en que estado esta
-        QColor color(110, 75, 40);   // caminando
+        // Hacia donde va: 0 abajo, 1 arriba, 2 izquierda, 3 derecha
+        int direccion = 0;
+        if (armadillo->getDirFila() < 0) direccion = 1;
+        else if (armadillo->getDirColumna() < 0) direccion = 2;
+        else if (armadillo->getDirColumna() > 0) direccion = 3;
 
-        if (armadillos[i]->estaPreparando())
+        QPixmap imagen;
+
+        if (armadillo->estaPreparando())
         {
-            // Parpadea en amarillo antes de embestir
-            if ((contadorCuadros / 5) % 2 == 0)
+            // Primero se enrolla y despues gira sobre su eje (dura 0.6 s)
+            float transcurrido = 0.6 - armadillo->getTiempoEstado();
+            if (transcurrido < 0.24)
             {
-                color = QColor(240, 200, 40);
+                int fotograma = transcurrido / 0.06;
+                if (fotograma > 3) fotograma = 3;
+                imagen = armadilloEnrollandose[direccion][fotograma];
+            }
+            else
+            {
+                imagen = armadilloGirando[(contadorCuadros / 3) % 4];
             }
         }
-        else if (armadillos[i]->estaEmbistiendo())
+        else if (armadillo->estaEmbistiendo())
         {
-            color = QColor(200, 60, 30);
+            imagen = armadilloRodando[direccion][(contadorCuadros / 3) % 4];
         }
-        else if (armadillos[i]->estaAturdido())
+        else if (armadillo->estaAturdido())
         {
-            color = QColor(150, 150, 150);
+            // Primero el golpe y despues mareado con estrellas (dura 1 s)
+            float transcurrido = 1.0 - armadillo->getTiempoEstado();
+            if (transcurrido < 0.24)
+            {
+                int fotograma = transcurrido / 0.08;
+                if (fotograma > 2) fotograma = 2;
+                imagen = armadilloChoque[fotograma];
+            }
+            else
+            {
+                imagen = armadilloAturdido[(contadorCuadros / 8) % 4];
+            }
+        }
+        else
+        {
+            imagen = armadilloCaminata[direccion][(contadorCuadros / 6) % 6];
         }
 
-        figurasArmadillos[i]->setBrush(QBrush(color));
+        figurasArmadillos[i]->setPixmap(imagen);
+
+        // La imagen mide 80x80: la centramos sobre el armadillo (40x40)
+        float centroX = armadillo->getX() + armadillo->getAncho() / 2;
+        float centroY = armadillo->getY() + armadillo->getAlto() / 2;
+        figurasArmadillos[i]->setPos(MARGEN_X + centroX - 40, MARGEN_Y + centroY - 40);
     }
 }
 
@@ -689,6 +724,7 @@ void VistaNivel2::actualizarJuego()
     actualizarFuegoGrafico();
     actualizarNieblasGraficas();
     actualizarArmadillosGraficos();
+    actualizarMuertesGraficas();
     actualizarMonosGraficos();
     actualizarBeneficiosGraficos();
     actualizarDisparosGraficos();
@@ -1018,4 +1054,64 @@ void VistaNivel2::cargarSpritesMapa()
     cargarAnimacion(spritesRompiendose, ":/sprites/nivel2/mapa/rompiendose/rompiendose", 5);
     cargarAnimacion(spritesPuertaCerrada, ":/sprites/nivel2/mapa/puerta/puerta_cerrada", 1);
     cargarAnimacion(spritesPuertaAbierta, ":/sprites/nivel2/mapa/puerta/puerta_abierta", 1);
+}
+
+void VistaNivel2::cargarSpritesArmadillo()
+{
+    QString ruta = ":/sprites/nivel2/armadillo/";
+    QString direcciones[4] = {"abajo", "arriba", "izquierda", "derecha"};
+
+    for (int d = 0; d < 4; d++)
+    {
+        cargarAnimacion(armadilloCaminata[d], ruta + "caminata/caminata_" + direcciones[d], 6);
+        cargarAnimacion(armadilloEnrollandose[d], ruta + "enrollandose/enrollandose_" + direcciones[d], 4);
+        cargarAnimacion(armadilloRodando[d], ruta + "rodando/rodando_" + direcciones[d], 4);
+    }
+
+    cargarAnimacion(armadilloGirando, ruta + "girando/girando", 4);
+    cargarAnimacion(armadilloChoque, ruta + "choque/choque", 3);
+    cargarAnimacion(armadilloAturdido, ruta + "aturdido/aturdido", 4);
+    cargarAnimacion(armadilloMuerte, ruta + "muerte/muerte", 5);
+}
+
+// Crea una animacion donde murio cada enemigo y la va avanzando
+void VistaNivel2::actualizarMuertesGraficas()
+{
+    // Muertes nuevas que nos aviso el nivel
+    for (int i = 0; i < nivel.getCantidadMuertes(); i++)
+    {
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
+        figura->setZValue(9);
+        figura->setPos(MARGEN_X + nivel.getMuerteX(i) - 40, MARGEN_Y + nivel.getMuerteY(i) - 40);
+
+        figurasMuertes.push_back(figura);
+        tiposMuertes.push_back(nivel.getMuerteTipo(i));
+        cuadrosMuertes.push_back(25);   // 5 fotogramas x 5 cuadros
+    }
+    nivel.limpiarMuertes();
+
+    int i = 0;
+    while (i < (int)figurasMuertes.size())
+    {
+        // Cuando termina la animacion, la borramos
+        if (cuadrosMuertes[i] <= 0)
+        {
+            delete figurasMuertes[i];
+            figurasMuertes.erase(figurasMuertes.begin() + i);
+            tiposMuertes.erase(tiposMuertes.begin() + i);
+            cuadrosMuertes.erase(cuadrosMuertes.begin() + i);
+            continue;
+        }
+
+        int fotograma = (25 - cuadrosMuertes[i]) / 5;
+
+        // Por ahora solo el armadillo tiene animacion de muerte
+        if (spritesCargados && tiposMuertes[i] == Nivel2::MUERTE_ARMADILLO)
+        {
+            figurasMuertes[i]->setPixmap(armadilloMuerte[fotograma]);
+        }
+
+        cuadrosMuertes[i]--;
+        i++;
+    }
 }
