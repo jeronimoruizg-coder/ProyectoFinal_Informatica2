@@ -131,6 +131,28 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     connect(continuar, &QPushButton::clicked, this, &VistaNivel2::alternarPausa);
     connect(salir, &QPushButton::clicked, this, &VistaNivel2::solicitarMenuPrincipal);
 
+    // Musica del nivel: se repite sin parar
+    musicaFondo = new QMediaPlayer(this);
+    salidaAudio = new QAudioOutput(this);
+    musicaFondo->setAudioOutput(salidaAudio);
+    salidaAudio->setVolume(0.25);
+    musicaFondo->setSource(QUrl("qrc:/audios/musica_nivel2.wav"));
+    musicaFondo->setLoops(QMediaPlayer::Infinite);
+    musicaFondo->play();
+
+    // Efectos de sonido
+    sonidoExplosion = cargarEfecto("qrc:/audios/explosion.wav", 0.35);
+    sonidoDano = cargarEfecto("qrc:/audios/dano.wav", 0.4);
+    sonidoBeneficio = cargarEfecto("qrc:/audios/beneficio.wav", 0.35);
+    sonidoVictoria = cargarEfecto("qrc:/audios/victoria.wav", 0.5);
+    sonidoAlerta = cargarEfecto("qrc:/audios/alerta_jabali.wav", 0.3);
+    sonidoMuerteNiebla = cargarEfecto("qrc:/audios/muerte_niebla.wav", 0.35);
+    sonidoMuerteMono = cargarEfecto("qrc:/audios/muerte_mono.wav", 0.35);
+    sonidoPuerta = cargarEfecto("qrc:/audios/puerta_abierta.wav", 0.4);
+    sonidoDisparo = cargarEfecto("qrc:/audios/disparo.wav", 0.35);
+    habiaAlerta = false;
+    puertaEstabaAbierta = false;
+
     // Temporizador del juego
     temporizador = new QTimer(this);
     connect(temporizador, &QTimer::timeout, this, &VistaNivel2::actualizarJuego);
@@ -793,6 +815,8 @@ void VistaNivel2::actualizarJuego()
     // La logica avanza y luego dibujamos lo que quedo
     nivel.actualizar(dirX, dirY, 0.016);
 
+    actualizarSonidos();
+
     actualizarMapaGrafico();
     actualizarDexter();
     actualizarBombasGraficas();
@@ -857,6 +881,7 @@ void VistaNivel2::keyPressEvent(QKeyEvent *evento)
         if ((int)nivel.getDisparos().size() > disparosAntes)
         {
             cuadrosDisparo = 24;   // 6 fotogramas x 4 cuadros cada uno
+            sonidoDisparo->play();
         }
     }
     else QGraphicsView::keyPressEvent(evento);
@@ -897,6 +922,8 @@ void VistaNivel2::alternarPausa()
     if (partidaPausada)
     {
         temporizador->stop();
+        musicaFondo->pause();
+        sonidoAlerta->stop();
         fondoPausa->show();
         textoPausa->show();
         botonContinuar->show();
@@ -914,6 +941,7 @@ void VistaNivel2::alternarPausa()
         setFocus();
 
         temporizador->start(16);
+        musicaFondo->play();
     }
 }
 
@@ -926,6 +954,15 @@ void VistaNivel2::finalizarPartida()
 
     partidaTerminada = true;
     temporizador->stop();
+
+    musicaFondo->stop();
+    sonidoAlerta->stop();
+
+    // Si gano suena la musica de victoria
+    if (nivel.haGanado())
+    {
+        sonidoVictoria->play();
+    }
 
     // Mismo estilo de mensaje que el nivel 1
     escena->addRect(340, 210, 600, 280,
@@ -1235,6 +1272,16 @@ void VistaNivel2::actualizarMuertesGraficas()
         figurasMuertes.push_back(figura);
         tiposMuertes.push_back(nivel.getMuerteTipo(i));
         cuadrosMuertes.push_back(25);   // 5 fotogramas x 5 cuadros
+
+        // Sonido segun el enemigo que murio
+        if (nivel.getMuerteTipo(i) == Nivel2::MUERTE_NIEBLA)
+        {
+            sonidoMuerteNiebla->play();
+        }
+        else if (nivel.getMuerteTipo(i) == Nivel2::MUERTE_MONO)
+        {
+            sonidoMuerteMono->play();
+        }
     }
     nivel.limpiarMuertes();
 
@@ -1322,4 +1369,68 @@ void VistaNivel2::cargarSpritesPoderes()
     {
         cargarAnimacion(spritesProyectil[d], ruta + "proyectil/proyectil_" + direcciones[d], 4);
     }
+}
+
+//------------------------------------------------ Sonido ---------------------------------//
+
+QSoundEffect *VistaNivel2::cargarEfecto(const QString &ruta, float volumen)
+{
+    QSoundEffect *efecto = new QSoundEffect(this);
+    efecto->setSource(QUrl(ruta));
+    efecto->setVolume(volumen);
+    efecto->setLoopCount(1);   // suena una sola vez
+    return efecto;
+}
+
+void VistaNivel2::actualizarSonidos()
+{
+    if (nivel.huboExplosion())
+    {
+        sonidoExplosion->play();
+    }
+
+    if (nivel.huboDano())
+    {
+        sonidoDano->play();
+    }
+
+    if (nivel.huboBeneficio())
+    {
+        sonidoBeneficio->play();
+    }
+
+    // Alerta: suena cuando un armadillo se enrolla y se calla cuando
+    // termina la embestida (para que no siga sonando en el choque)
+    bool hayAlerta = false;
+    bool sigueAtacando = false;
+    const std::vector<Armadillo*> &armadillos = nivel.getArmadillos();
+    for (int i = 0; i < (int)armadillos.size(); i++)
+    {
+        if (armadillos[i]->estaPreparando())
+        {
+            hayAlerta = true;
+        }
+        if (armadillos[i]->estaPreparando() || armadillos[i]->estaEmbistiendo())
+        {
+            sigueAtacando = true;
+        }
+    }
+
+    if (hayAlerta && !habiaAlerta)
+    {
+        sonidoAlerta->play();
+    }
+    if (!sigueAtacando)
+    {
+        sonidoAlerta->stop();
+    }
+    habiaAlerta = hayAlerta;
+
+    // Puerta: suena una sola vez cuando pasa de cerrada a abierta
+    bool puertaAbierta = nivel.getMapa().estaPuertaAbierta();
+    if (puertaAbierta && !puertaEstabaAbierta)
+    {
+        sonidoPuerta->play();
+    }
+    puertaEstabaAbierta = puertaAbierta;
 }

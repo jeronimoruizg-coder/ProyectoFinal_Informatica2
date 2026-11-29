@@ -1,6 +1,9 @@
 #ifndef VISTANIVEL2_H
 #define VISTANIVEL2_H
 
+#include <QMediaPlayer>
+#include <QAudioOutput>
+#include <QSoundEffect>
 #include <QGraphicsView>
 #include <QGraphicsScene>
 #include <QGraphicsRectItem>
@@ -215,6 +218,27 @@ private:
     QGraphicsProxyWidget *botonSalirMenu;
     void alternarPausa();
     void finalizarPartida();
+
+    //--------------------------------------------------- Sonido ----------------------------------//
+    // Musica de fondo (igual que en el nivel 1)
+    QMediaPlayer *musicaFondo;
+    QAudioOutput *salidaAudio;
+
+    // Efectos de sonido (los mismos archivos del nivel 1)
+    QSoundEffect *sonidoExplosion;
+    QSoundEffect *sonidoDano;
+    QSoundEffect *sonidoBeneficio;
+    QSoundEffect *sonidoVictoria;
+    QSoundEffect *sonidoAlerta;
+    QSoundEffect *sonidoMuerteNiebla;
+    QSoundEffect *sonidoMuerteMono;
+    QSoundEffect *sonidoPuerta;
+    QSoundEffect *sonidoDisparo;
+    bool puertaEstabaAbierta;   // para que suene solo cuando se abre
+    bool habiaAlerta;   // para que la alerta suene solo al empezar
+
+    QSoundEffect *cargarEfecto(const QString &ruta, float volumen);
+    void actualizarSonidos();
 
 public:
     VistaNivel2(bool dificultad = false);
