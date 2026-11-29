@@ -25,6 +25,7 @@ void Nivel2::reiniciar()
     eliminarBeneficiosYDisparos();
     mapa.reiniciar();
     dexter.iniciarNivel2();
+    limpiarMuertes();
     crearEnemigos();
     crearBeneficios();
 }
@@ -373,6 +374,11 @@ void Nivel2::actualizarArmadillos(float intervaloTiempo)
 
         if (!armadillo->estaVivo())
         {
+            // Le avisamos a la vista donde murio para mostrar la animacion
+            muertesTipo.push_back(MUERTE_ARMADILLO);
+            muertesX.push_back(armadillo->getX() + armadillo->getAncho() / 2);
+            muertesY.push_back(armadillo->getY() + armadillo->getAlto() / 2);
+
             delete armadillo;
             armadillos.erase(armadillos.begin() + i);
         }
@@ -711,4 +717,19 @@ bool Nivel2::seTocan(float x1, float y1, int ancho1, int alto1,
 {
     return x1 < x2 + ancho2 && x2 < x1 + ancho1 &&
            y1 < y2 + alto2 && y2 < y1 + alto1;
+}
+
+//--------------------------------------------------- Muertes ----------------------------------//
+
+int Nivel2::getCantidadMuertes() const { return muertesTipo.size(); }
+int Nivel2::getMuerteTipo(int i) const { return muertesTipo[i]; }
+float Nivel2::getMuerteX(int i) const { return muertesX[i]; }
+float Nivel2::getMuerteY(int i) const { return muertesY[i]; }
+
+// La vista llama esto despues de crear las animaciones
+void Nivel2::limpiarMuertes()
+{
+    muertesTipo.clear();
+    muertesX.clear();
+    muertesY.clear();
 }

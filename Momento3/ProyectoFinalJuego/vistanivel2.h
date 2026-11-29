@@ -130,9 +130,25 @@ private:
     std::vector<QGraphicsEllipseItem*> figurasNieblas;
     void actualizarNieblasGraficas();
 
-    // Una figura por cada armadillo vivo
-    std::vector<QGraphicsRectItem*> figurasArmadillos;
+    std::vector<QGraphicsPixmapItem*> figurasArmadillos;
     void actualizarArmadillosGraficos();
+
+    // Sprites del armadillo. Las que tienen [4] van por direccion:
+    // 0 = abajo, 1 = arriba, 2 = izquierda, 3 = derecha
+    std::vector<QPixmap> armadilloCaminata[4];
+    std::vector<QPixmap> armadilloEnrollandose[4];
+    std::vector<QPixmap> armadilloRodando[4];
+    std::vector<QPixmap> armadilloGirando;
+    std::vector<QPixmap> armadilloChoque;
+    std::vector<QPixmap> armadilloAturdido;
+    std::vector<QPixmap> armadilloMuerte;
+    void cargarSpritesArmadillo();
+
+    // Animaciones de enemigos que murieron
+    std::vector<QGraphicsPixmapItem*> figurasMuertes;
+    std::vector<int> cuadrosMuertes;
+    std::vector<int> tiposMuertes;
+    void actualizarMuertesGraficas();
 
     // Una figura por cada mono vivo
     std::vector<QGraphicsRectItem*> figurasMonos;
