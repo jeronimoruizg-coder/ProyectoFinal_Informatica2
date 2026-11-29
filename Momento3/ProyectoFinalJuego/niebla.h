@@ -24,6 +24,10 @@ public:
 
     void morir();
     bool estaViva() const;
+
+    // Para que la vista sepa hacia donde mira
+    bool esHorizontal() const;
+    int getDireccion() const;
 };
 
 #endif // NIEBLA_H

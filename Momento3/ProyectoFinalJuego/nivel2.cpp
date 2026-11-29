@@ -289,6 +289,11 @@ void Nivel2::actualizarNieblas(float intervaloTiempo)
         // Borramos las nieblas que murieron
         if (!niebla->estaViva())
         {
+            // Le avisamos a la vista donde murio para mostrar la animacion
+            muertesTipo.push_back(MUERTE_NIEBLA);
+            muertesX.push_back(niebla->getX() + niebla->getAncho() / 2);
+            muertesY.push_back(niebla->getY() + niebla->getAlto() / 2);
+
             delete niebla;
             nieblas.erase(nieblas.begin() + i);
         }

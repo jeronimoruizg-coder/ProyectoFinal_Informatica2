@@ -126,9 +126,14 @@ private:
     void cargarSpritesBomba();
 
     //--------------------------------------------------- Enemigos ---------------------------------//
-    // Una figura por cada niebla viva
-    std::vector<QGraphicsEllipseItem*> figurasNieblas;
+
+    std::vector<QGraphicsPixmapItem*> figurasNieblas;
     void actualizarNieblasGraficas();
+
+    // Sprites de la niebla: 0 = abajo, 1 = arriba, 2 = izquierda, 3 = derecha
+    std::vector<QPixmap> nieblaFlotando[4];
+    std::vector<QPixmap> nieblaMuerte;
+    void cargarSpritesNiebla();
 
     std::vector<QGraphicsPixmapItem*> figurasArmadillos;
     void actualizarArmadillosGraficos();
