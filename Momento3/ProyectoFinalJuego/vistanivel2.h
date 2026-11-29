@@ -167,8 +167,15 @@ private:
 
     //--------------------------------------------------- Power-ups --------------------------------//
     // Una figura por cada power-up y por cada disparo
-    std::vector<QGraphicsRectItem*> figurasBeneficios;
-    std::vector<QGraphicsEllipseItem*> figurasDisparos;
+    std::vector<QGraphicsPixmapItem*> figurasBeneficios;
+    std::vector<QGraphicsPixmapItem*> figurasDisparos;
+
+    // Sprites de los power-ups y del proyectil
+    std::vector<QPixmap> spritesSuero;
+    std::vector<QPixmap> spritesPistola;
+    std::vector<QPixmap> spritesProyectil[4];   // 0 abajo, 1 arriba, 2 izquierda, 3 derecha
+    void cargarSpritesPoderes();
+
     void actualizarBeneficiosGraficos();
     void actualizarDisparosGraficos();
 

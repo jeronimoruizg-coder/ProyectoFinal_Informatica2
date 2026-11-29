@@ -22,6 +22,10 @@ public:
 
     bool estaActivo() const;
     void desactivar();
+
+    // Hacia donde va (para dibujarlo apuntando bien)
+    int getDirX() const;
+    int getDirY() const;
 };
 
 #endif // DISPAROVENENO_H
