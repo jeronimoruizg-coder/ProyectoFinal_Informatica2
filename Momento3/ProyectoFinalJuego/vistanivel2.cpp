@@ -13,6 +13,11 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     partidaPausada = false;
     partidaTerminada = false;
     contadorCuadros = 0;
+    cuadrosDisparo = 0;
+    cuadrosEmpujado = 0;
+    estabaEmpujado = false;
+    animacionEmpujado = nullptr;
+    cuadrosMuerte = -1;
 
     escena = new QGraphicsScene(this);
     escena->setSceneRect(0, 0, 1280, 720);
@@ -176,32 +181,105 @@ void VistaNivel2::actualizarDexter()
         return;
     }
 
-    // Escogemos la animacion segun hacia donde mira Dexter
-    const std::vector<QPixmap> *animacion = &caminataAbajo;
-    if (dexter.getMirandoY() < 0)
-    {
-        animacion = &caminataArriba;
-    }
-    else if (dexter.getMirandoX() < 0)
-    {
-        animacion = &caminataIzquierda;
-    }
-    else if (dexter.getMirandoX() > 0)
-    {
-        animacion = &caminataDerecha;
-    }
-
-    // Si camina cambia de fotograma cada 6 cuadros (unos 0.1 s);
-    // si esta quieto se queda en el primero
     bool seMueve = arribaPresionada || abajoPresionada ||
                    izquierdaPresionada || derechaPresionada;
 
-    int fotograma = 0;
-    if (seMueve)
+    // Escogemos las animaciones de la direccion en la que mira
+    const std::vector<QPixmap> *caminata = &caminataAbajo;
+    const std::vector<QPixmap> *reposo = &reposoAbajo;
+    const std::vector<QPixmap> *disparo = &disparoAbajo;
+    const std::vector<QPixmap> *muerte = &muerteAbajo;
+
+    if (dexter.getMirandoY() < 0)
     {
-        fotograma = (contadorCuadros / 6) % animacion->size();
+        caminata = &caminataArriba;
+        reposo = &reposoArriba;
+        disparo = &disparoArriba;
+        muerte = &muerteArriba;
     }
-    figuraDexter->setPixmap((*animacion)[fotograma]);
+    else if (dexter.getMirandoX() < 0)
+    {
+        caminata = &caminataIzquierda;
+        reposo = &reposoIzquierda;
+        disparo = &disparoIzquierda;
+        muerte = &muerteIzquierda;
+    }
+    else if (dexter.getMirandoX() > 0)
+    {
+        caminata = &caminataDerecha;
+        reposo = &reposoDerecha;
+        disparo = &disparoDerecha;
+        muerte = &muerteDerecha;
+    }
+
+    // Detectamos el momento del golpe: antes no tenia impulso y ahora si
+    bool empujadoAhora = dexter.getImpulsoX() != 0 || dexter.getImpulsoY() != 0;
+
+    if (empujadoAhora && !estabaEmpujado)
+    {
+        cuadrosEmpujado = 36;   // 6 fotogramas x 6 cuadros cada uno
+
+        // Dexter queda mirando hacia el armadillo, contrario al empujon
+        if (dexter.getImpulsoX() < 0)
+        {
+            animacionEmpujado = &empujadoDerecha;
+        }
+        else if (dexter.getImpulsoX() > 0)
+        {
+            animacionEmpujado = &empujadoIzquierda;
+        }
+        else if (dexter.getImpulsoY() < 0)
+        {
+            animacionEmpujado = &empujadoAbajo;
+        }
+        else
+        {
+            animacionEmpujado = &empujadoArriba;
+        }
+    }
+    estabaEmpujado = empujadoAhora;
+
+    // Prioridad: muerte > empujado > disparando > caminando > quieto
+    int fotograma;
+    if (cuadrosMuerte >= 0)
+    {
+        // Un fotograma cada 8 cuadros; al final se queda en el ultimo (tendido)
+        fotograma = (48 - cuadrosMuerte) / 8;
+        if (fotograma > 5)
+        {
+            fotograma = 5;
+        }
+        figuraDexter->setPixmap((*muerte)[fotograma]);
+
+        if (cuadrosMuerte > 0)
+        {
+            cuadrosMuerte--;
+        }
+    }
+    else if (cuadrosEmpujado > 0 && animacionEmpujado != nullptr)
+    {
+        // Avanza un fotograma cada 6 cuadros, de 0 a 5
+        fotograma = (36 - cuadrosEmpujado) / 6;
+        figuraDexter->setPixmap((*animacionEmpujado)[fotograma]);
+        cuadrosEmpujado--;
+    }
+    else if (cuadrosDisparo > 0)
+    {
+        // Avanza un fotograma cada 4 cuadros, de 0 a 5
+        fotograma = (24 - cuadrosDisparo) / 4;
+        figuraDexter->setPixmap((*disparo)[fotograma]);
+        cuadrosDisparo--;
+    }
+    else if (seMueve)
+    {
+        fotograma = (contadorCuadros / 6) % caminata->size();
+        figuraDexter->setPixmap((*caminata)[fotograma]);
+    }
+    else
+    {
+        fotograma = (contadorCuadros / 12) % reposo->size();
+        figuraDexter->setPixmap((*reposo)[fotograma]);
+    }
 
     // La imagen mide 80x80 pero Dexter ocupa el centro.
     // La centramos sobre el cuerpo fisico de Dexter (36x36)
@@ -209,8 +287,8 @@ void VistaNivel2::actualizarDexter()
     float centroY = dexter.getY() + dexter.getAlto() / 2;
     figuraDexter->setPos(MARGEN_X + centroX - 41, MARGEN_Y + centroY - 45);
 
-    // Mientras es invulnerable parpadea (aparece y desaparece)
-    figuraDexter->setVisible(!dexter.debeTitilarRojo());
+    // Mientras es invulnerable parpadea; muerto ya no parpadea
+    figuraDexter->setVisible(cuadrosMuerte >= 0 || !dexter.debeTitilarRojo());
 }
 
 void VistaNivel2::actualizarContadorVidas()
@@ -495,9 +573,21 @@ void VistaNivel2::actualizarJuego()
     actualizarContadorVidas();
     actualizarTextoPoderes();
 
-    if (nivel.haPerdido() || nivel.haGanado())
+    if (nivel.haGanado())
     {
         finalizarPartida();
+    }
+    else if (nivel.haPerdido())
+    {
+        // Primero se ve a Dexter cayendo y despues sale el mensaje
+        if (cuadrosMuerte < 0)
+        {
+            cuadrosMuerte = 48;   // 6 fotogramas x 8 cuadros
+        }
+        else if (cuadrosMuerte == 0)
+        {
+            finalizarPartida();
+        }
     }
 }
 
@@ -525,7 +615,17 @@ void VistaNivel2::keyPressEvent(QKeyEvent *evento)
     else if (evento->key() == Qt::Key_A) izquierdaPresionada = true;
     else if (evento->key() == Qt::Key_D) derechaPresionada = true;
     else if (evento->key() == Qt::Key_Space) nivel.ponerBomba();
-        else if (evento->key() == Qt::Key_J) nivel.disparar();
+    else if (evento->key() == Qt::Key_J)
+    {
+        // Si de verdad salio un disparo, Dexter hace la animacion
+        int disparosAntes = nivel.getDisparos().size();
+        nivel.disparar();
+
+        if ((int)nivel.getDisparos().size() > disparosAntes)
+        {
+            cuadrosDisparo = 24;   // 6 fotogramas x 4 cuadros cada uno
+        }
+    }
     else QGraphicsView::keyPressEvent(evento);
 }
 
@@ -740,8 +840,30 @@ void VistaNivel2::cargarAnimacion(std::vector<QPixmap> &sprites, QString prefijo
 
 void VistaNivel2::cargarSpritesDexter()
 {
-    cargarAnimacion(caminataArriba, ":/sprites/nivel2/dexter/caminata_arriba", 6);
-    cargarAnimacion(caminataAbajo, ":/sprites/nivel2/dexter/caminata_abajo", 6);
-    cargarAnimacion(caminataIzquierda, ":/sprites/nivel2/dexter/caminata_izquierda", 6);
-    cargarAnimacion(caminataDerecha, ":/sprites/nivel2/dexter/caminata_derecha", 6);
+    cargarAnimacion(caminataArriba, ":/sprites/nivel2/dexter/caminata/caminata_arriba", 6);
+    cargarAnimacion(caminataAbajo, ":/sprites/nivel2/dexter/caminata/caminata_abajo", 6);
+    cargarAnimacion(caminataIzquierda, ":/sprites/nivel2/dexter/caminata/caminata_izquierda", 6);
+    cargarAnimacion(caminataDerecha, ":/sprites/nivel2/dexter/caminata/caminata_derecha", 6);
+
+    cargarAnimacion(reposoArriba, ":/sprites/nivel2/dexter/reposo/reposo_arriba", 6);
+    cargarAnimacion(reposoAbajo, ":/sprites/nivel2/dexter/reposo/reposo_abajo", 6);
+    cargarAnimacion(reposoIzquierda, ":/sprites/nivel2/dexter/reposo/reposo_izquierda", 6);
+    cargarAnimacion(reposoDerecha, ":/sprites/nivel2/dexter/reposo/reposo_derecha", 6);
+
+
+    cargarAnimacion(disparoArriba, ":/sprites/nivel2/dexter/disparo/disparo_arriba", 6);
+    cargarAnimacion(disparoAbajo, ":/sprites/nivel2/dexter/disparo/disparo_abajo", 6);
+    cargarAnimacion(disparoIzquierda, ":/sprites/nivel2/dexter/disparo/disparo_izquierda", 6);
+    cargarAnimacion(disparoDerecha, ":/sprites/nivel2/dexter/disparo/disparo_derecha", 6);
+
+
+    cargarAnimacion(empujadoArriba, ":/sprites/nivel2/dexter/empujado/empujado_arriba", 6);
+    cargarAnimacion(empujadoAbajo, ":/sprites/nivel2/dexter/empujado/empujado_abajo", 6);
+    cargarAnimacion(empujadoIzquierda, ":/sprites/nivel2/dexter/empujado/empujado_izquierda", 6);
+    cargarAnimacion(empujadoDerecha, ":/sprites/nivel2/dexter/empujado/empujado_derecha", 6);
+
+    cargarAnimacion(muerteArriba, ":/sprites/nivel2/dexter/muerte/muerte_arriba", 6);
+    cargarAnimacion(muerteAbajo, ":/sprites/nivel2/dexter/muerte/muerte_abajo", 6);
+    cargarAnimacion(muerteIzquierda, ":/sprites/nivel2/dexter/muerte/muerte_izquierda", 6);
+    cargarAnimacion(muerteDerecha, ":/sprites/nivel2/dexter/muerte/muerte_derecha", 6);
 }

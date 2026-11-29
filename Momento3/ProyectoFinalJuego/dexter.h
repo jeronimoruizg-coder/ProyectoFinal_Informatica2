@@ -105,6 +105,9 @@ public:
     void moverPorImpulso(float intervaloTiempo, Mapa &mapa);
     void detenerImpulso();
 
+    float getImpulsoX() const;
+    float getImpulsoY() const;
+
 private:
     // Atributos del nivel 2
     float tiempoPistola;

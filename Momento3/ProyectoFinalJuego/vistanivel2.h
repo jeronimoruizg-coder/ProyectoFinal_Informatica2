@@ -45,6 +45,36 @@ private:
     std::vector<QPixmap> caminataAbajo;
     std::vector<QPixmap> caminataIzquierda;
     std::vector<QPixmap> caminataDerecha;
+
+    // Animacion de reposo (cuando esta quieto)
+    std::vector<QPixmap> reposoArriba;
+    std::vector<QPixmap> reposoAbajo;
+    std::vector<QPixmap> reposoIzquierda;
+    std::vector<QPixmap> reposoDerecha;
+
+    // Animacion de disparo (cuando presiona J con la pistola)
+    std::vector<QPixmap> disparoArriba;
+    std::vector<QPixmap> disparoAbajo;
+    std::vector<QPixmap> disparoIzquierda;
+    std::vector<QPixmap> disparoDerecha;
+    int cuadrosDisparo;   // cuantos cuadros le faltan a la animacion de disparo
+
+    // Animacion de cuando el armadillo lo empuja
+    std::vector<QPixmap> empujadoArriba;
+    std::vector<QPixmap> empujadoAbajo;
+    std::vector<QPixmap> empujadoIzquierda;
+    std::vector<QPixmap> empujadoDerecha;
+    int cuadrosEmpujado;                            // cuadros que le faltan a la animacion
+    bool estabaEmpujado;                            // para detectar el momento del golpe
+    const std::vector<QPixmap> *animacionEmpujado;  // la que toca segun el empujon
+
+    // Animacion de muerte (cuando se queda sin vidas)
+    std::vector<QPixmap> muerteArriba;
+    std::vector<QPixmap> muerteAbajo;
+    std::vector<QPixmap> muerteIzquierda;
+    std::vector<QPixmap> muerteDerecha;
+    int cuadrosMuerte;   // -1 = sigue vivo; si no, cuadros que faltan para el mensaje
+
     bool spritesCargados;
 
     void cargarAnimacion(std::vector<QPixmap> &sprites, QString prefijo, int cantidad);
