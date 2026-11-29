@@ -35,6 +35,7 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     try
     {
         cargarSpritesDexter();
+        cargarSpritesBomba();
         spritesCargados = true;
     }
     catch (const std::runtime_error &error)
@@ -312,8 +313,7 @@ void VistaNivel2::actualizarBombasGraficas()
     // Creamos figuras si hay mas bombas que figuras
     while (figurasBombas.size() < bombas.size())
     {
-        QGraphicsEllipseItem *figura = escena->addEllipse(
-            0, 0, tam - 12, tam - 12, QPen(Qt::black), QBrush(QColor(20, 20, 20)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(5);
         figurasBombas.push_back(figura);
     }
@@ -328,7 +328,7 @@ void VistaNivel2::actualizarBombasGraficas()
     for (int i = 0; i < (int)bombas.size(); i++)
     {
         // Cuando explota, la bomba ya no se dibuja (se ve el fuego)
-        if (bombas[i]->haExplotado())
+        if (bombas[i]->haExplotado() || !spritesCargados)
         {
             figurasBombas[i]->hide();
             continue;
@@ -336,12 +336,23 @@ void VistaNivel2::actualizarBombasGraficas()
 
         figurasBombas[i]->show();
 
-        // La semilla del mono se dibuja distinto: mas pequena y volando
+        // En el ultimo segundo parpadea (se pone transparente a ratos)
+        bool parpadeo = bombas[i]->getTiempoMecha() < 1 &&
+                        int(bombas[i]->getTiempoMecha() * 8) % 2 == 0;
+        if (parpadeo)
+        {
+            figurasBombas[i]->setOpacity(0.4);
+        }
+        else
+        {
+            figurasBombas[i]->setOpacity(1.0);
+        }
+
+        // La semilla del mono va volando desde el mono hasta su casilla
         if (bombas[i]->esSemillaDelMono())
         {
-            figurasBombas[i]->setRect(0, 0, 24, 24);
+            figurasBombas[i]->setPixmap(spriteSemilla);
 
-            // Va desde la casilla del mono hasta la casilla destino
             float progreso = bombas[i]->getProgresoVuelo();
             float origenX = bombas[i]->getColumnaOrigen() * tam;
             float origenY = bombas[i]->getFilaOrigen() * tam;
@@ -354,41 +365,23 @@ void VistaNivel2::actualizarBombasGraficas()
             // Arco: sube en la mitad del vuelo y baja al caer
             semillaY = semillaY - 4 * progreso * (1 - progreso) * 30;
 
-            // +12 para que quede centrada en la casilla
-            figurasBombas[i]->setPos(MARGEN_X + semillaX + 12,
-                                     MARGEN_Y + semillaY + 12);
-
-            // En el ultimo segundo parpadea en rojo, si no es verde
-            bool parpadeoSemilla = bombas[i]->getTiempoMecha() < 1 &&
-                                   int(bombas[i]->getTiempoMecha() * 8) % 2 == 0;
-            if (parpadeoSemilla)
-            {
-                figurasBombas[i]->setBrush(QBrush(QColor(200, 30, 30)));
-            }
-            else
-            {
-                figurasBombas[i]->setBrush(QBrush(QColor(120, 200, 60)));
-            }
+            // La imagen mide 32: +8 para centrarla en la casilla de 48
+            figurasBombas[i]->setPos(MARGEN_X + semillaX + 8, MARGEN_Y + semillaY + 8);
             continue;
         }
 
-        // Bomba normal de Dexter
-        figurasBombas[i]->setRect(0, 0, tam - 12, tam - 12);
-        figurasBombas[i]->setPos(MARGEN_X + bombas[i]->getX() + 6,
-                                 MARGEN_Y + bombas[i]->getY() + 6);
+        // Bomba de Dexter: la mecha se acorta segun el tiempo que le queda
+        // (la mecha dura 2.5 s y hay 6 fotogramas)
+        int fotograma = (int)((2.5 - bombas[i]->getTiempoMecha()) / 2.5 * 6);
+        if (fotograma < 0) fotograma = 0;
+        if (fotograma > 5) fotograma = 5;
 
-        // En el ultimo segundo parpadea en rojo para avisar
-        bool parpadeo = bombas[i]->getTiempoMecha() < 1 &&
-                        int(bombas[i]->getTiempoMecha() * 8) % 2 == 0;
-
-        if (parpadeo)
-        {
-            figurasBombas[i]->setBrush(QBrush(QColor(200, 30, 30)));
-        }
-        else
-        {
-            figurasBombas[i]->setBrush(QBrush(QColor(20, 20, 20)));
-        }
+        // La imagen mide 32: la dibujamos 1.5 veces mas grande para que
+        // ocupe la casilla de 48, asi que ya no hace falta el +8 para centrarla
+        figurasBombas[i]->setPixmap(spritesMecha[fotograma]);
+        figurasBombas[i]->setScale(1.5);
+        figurasBombas[i]->setPos(MARGEN_X + bombas[i]->getX(),
+                                 MARGEN_Y + bombas[i]->getY());
     }
 }
 
@@ -407,8 +400,7 @@ void VistaNivel2::actualizarFuegoGrafico()
     // Ajustamos la cantidad de figuras de fuego
     while ((int)figurasFuego.size() < totalFuego)
     {
-        QGraphicsRectItem *figura = escena->addRect(
-            0, 0, tam, tam, QPen(Qt::NoPen), QBrush(QColor(255, 140, 0, 200)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(6);
         figurasFuego.push_back(figura);
     }
@@ -419,14 +411,70 @@ void VistaNivel2::actualizarFuegoGrafico()
         figurasFuego.pop_back();
     }
 
-    // Ponemos cada figura en su casilla
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     int indice = 0;
     for (int i = 0; i < (int)bombas.size(); i++)
     {
-        for (int k = 0; k < bombas[i]->getCantidadFuego(); k++)
+        Bomba *bomba = bombas[i];
+
+        // La bomba tiene 8 fotogramas de explosion y los sprites 5
+        int fotograma = bomba->getFotogramaExplosion() * 5 / 8;
+
+        for (int k = 0; k < bomba->getCantidadFuego(); k++)
         {
-            figurasFuego[indice]->setPos(MARGEN_X + bombas[i]->getColumnaFuego(k) * tam,
-                                         MARGEN_Y + bombas[i]->getFilaFuego(k) * tam);
+            int f = bomba->getFilaFuego(k);
+            int c = bomba->getColumnaFuego(k);
+
+            // Que pieza toca: centro, tramo o punta
+            const std::vector<QPixmap> *pieza = &fuegoCentro;
+            int distanciaFila = f - bomba->getFila();
+            int distanciaColumna = c - bomba->getColumna();
+
+            if (distanciaColumna != 0)
+            {
+                // Brazo horizontal: si sigue habiendo fuego mas alla es tramo, si no es punta
+                int paso = 1;
+                if (distanciaColumna < 0) paso = -1;
+
+                if (bomba->hayFuegoEn(f, c + paso))
+                {
+                    pieza = &fuegoHorizontal;
+                }
+                else if (paso > 0)
+                {
+                    pieza = &puntaDerecha;
+                }
+                else
+                {
+                    pieza = &puntaIzquierda;
+                }
+            }
+            else if (distanciaFila != 0)
+            {
+                // Brazo vertical, igual que el horizontal
+                int paso = 1;
+                if (distanciaFila < 0) paso = -1;
+
+                if (bomba->hayFuegoEn(f + paso, c))
+                {
+                    pieza = &fuegoVertical;
+                }
+                else if (paso > 0)
+                {
+                    pieza = &puntaAbajo;
+                }
+                else
+                {
+                    pieza = &puntaArriba;
+                }
+            }
+
+            figurasFuego[indice]->setPixmap((*pieza)[fotograma]);
+            figurasFuego[indice]->setPos(MARGEN_X + c * tam, MARGEN_Y + f * tam);
             indice++;
         }
     }
@@ -866,4 +914,24 @@ void VistaNivel2::cargarSpritesDexter()
     cargarAnimacion(muerteAbajo, ":/sprites/nivel2/dexter/muerte/muerte_abajo", 6);
     cargarAnimacion(muerteIzquierda, ":/sprites/nivel2/dexter/muerte/muerte_izquierda", 6);
     cargarAnimacion(muerteDerecha, ":/sprites/nivel2/dexter/muerte/muerte_derecha", 6);
+}
+
+void VistaNivel2::cargarSpritesBomba()
+{
+    cargarAnimacion(spritesMecha, ":/sprites/nivel2/bomba/mecha/mecha", 6);
+
+    cargarAnimacion(fuegoCentro, ":/sprites/nivel2/bomba/explosion_centro/centro", 5);
+    cargarAnimacion(fuegoHorizontal, ":/sprites/nivel2/bomba/explosion_horizontal/horizontal", 5);
+    cargarAnimacion(fuegoVertical, ":/sprites/nivel2/bomba/explosion_vertical/vertical", 5);
+    cargarAnimacion(puntaArriba, ":/sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba", 5);
+    cargarAnimacion(puntaAbajo, ":/sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo", 5);
+    cargarAnimacion(puntaIzquierda, ":/sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda", 5);
+    cargarAnimacion(puntaDerecha, ":/sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha", 5);
+
+    // La semilla del mono reutiliza la del nivel 1
+    spriteSemilla = QPixmap(":/sprites/objetos/semilla/semilla_00.png");
+    if (spriteSemilla.isNull())
+    {
+        throw std::runtime_error("No se pudo cargar la semilla del nivel 1");
+    }
 }

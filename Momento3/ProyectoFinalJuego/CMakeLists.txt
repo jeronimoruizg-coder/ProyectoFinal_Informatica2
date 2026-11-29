@@ -55,6 +55,7 @@ qt_add_executable(ProyectoFinalJuego
         mono.h mono.cpp
         disparoveneno.h disparoveneno.cpp
         nivel2.qrc
+        BombaNivel2.qrc
 
     )
 # Define target properties for Android with Qt 6 as:

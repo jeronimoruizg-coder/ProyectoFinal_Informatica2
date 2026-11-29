@@ -86,11 +86,26 @@ private:
 
     //--------------------------------------------------- Bombas -----------------------------------//
     // Una figura por cada bomba del nivel
-    std::vector<QGraphicsEllipseItem*> figurasBombas;
+    std::vector<QGraphicsPixmapItem*> figurasBombas;
     // Una figura por cada casilla con fuego
-    std::vector<QGraphicsRectItem*> figurasFuego;
+    std::vector<QGraphicsPixmapItem*> figurasFuego;
     void actualizarBombasGraficas();
     void actualizarFuegoGrafico();
+
+    // Sprites de la bomba: la mecha se va acortando
+    std::vector<QPixmap> spritesMecha;
+    QPixmap spriteSemilla;   // la semilla del nivel 1 de Jerónimo
+
+    // Piezas de la explosion en cruz (5 fotogramas cada una)
+    std::vector<QPixmap> fuegoCentro;
+    std::vector<QPixmap> fuegoHorizontal;
+    std::vector<QPixmap> fuegoVertical;
+    std::vector<QPixmap> puntaArriba;
+    std::vector<QPixmap> puntaAbajo;
+    std::vector<QPixmap> puntaIzquierda;
+    std::vector<QPixmap> puntaDerecha;
+
+    void cargarSpritesBomba();
 
     //--------------------------------------------------- Enemigos ---------------------------------//
     // Una figura por cada niebla viva
