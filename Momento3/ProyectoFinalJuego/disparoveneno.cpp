@@ -44,3 +44,5 @@ void DisparoVeneno::actualizar(float intervaloTiempo, Mapa &mapa)
 
 bool DisparoVeneno::estaActivo() const { return activo; }
 void DisparoVeneno::desactivar() { activo = false; }
+int DisparoVeneno::getDirX() const { return dirX; }
+int DisparoVeneno::getDirY() const { return dirY; }

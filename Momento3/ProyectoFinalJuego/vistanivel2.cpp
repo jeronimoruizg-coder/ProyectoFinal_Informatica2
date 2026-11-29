@@ -49,6 +49,7 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
         cargarSpritesArmadillo();
         cargarSpritesNiebla();
         cargarSpritesMono();
+        cargarSpritesPoderes();
         spritesCargados = true;
     }
     catch (const std::runtime_error &error)
@@ -956,9 +957,7 @@ void VistaNivel2::actualizarBeneficiosGraficos()
     // Una figura por power-up, igual que con las bombas
     while (figurasBeneficios.size() < beneficios.size())
     {
-        QGraphicsRectItem *figura = escena->addRect(
-            0, 0, beneficios[0]->getAncho(), beneficios[0]->getAlto(),
-            QPen(Qt::white, 2), QBrush(Qt::white));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(4);
         figurasBeneficios.push_back(figura);
     }
@@ -971,26 +970,30 @@ void VistaNivel2::actualizarBeneficiosGraficos()
 
     for (int i = 0; i < (int)beneficios.size(); i++)
     {
-        // Mientras la pared lo tape no se dibuja
-        if (beneficios[i]->estaOculto())
+        // Mientras la caja lo tape no se dibuja
+        if (beneficios[i]->estaOculto() || !spritesCargados)
         {
             figurasBeneficios[i]->hide();
             continue;
         }
 
         figurasBeneficios[i]->show();
-        figurasBeneficios[i]->setPos(MARGEN_X + beneficios[i]->getX(),
-                                     MARGEN_Y + beneficios[i]->getY());
 
-        // Suero en azul claro, pistola en morado
+        // Brilla y flota: cambia de fotograma cada 8 cuadros
+        int fotograma = (contadorCuadros / 8) % 4;
         if (beneficios[i]->getTipo() == Beneficios::SUERO)
         {
-            figurasBeneficios[i]->setBrush(QBrush(QColor(60, 200, 230)));
+            figurasBeneficios[i]->setPixmap(spritesSuero[fotograma]);
         }
         else
         {
-            figurasBeneficios[i]->setBrush(QBrush(QColor(150, 60, 200)));
+            figurasBeneficios[i]->setPixmap(spritesPistola[fotograma]);
         }
+
+        // La imagen mide 48x48 (una casilla): la centramos sobre el power-up
+        float centroX = beneficios[i]->getX() + beneficios[i]->getAncho() / 2;
+        float centroY = beneficios[i]->getY() + beneficios[i]->getAlto() / 2;
+        figurasBeneficios[i]->setPos(MARGEN_X + centroX - 24, MARGEN_Y + centroY - 24);
     }
 }
 
@@ -1000,9 +1003,7 @@ void VistaNivel2::actualizarDisparosGraficos()
 
     while (figurasDisparos.size() < disparos.size())
     {
-        QGraphicsEllipseItem *figura = escena->addEllipse(
-            0, 0, disparos[0]->getAncho(), disparos[0]->getAlto(),
-            QPen(Qt::NoPen), QBrush(QColor(120, 220, 40)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(11);
         figurasDisparos.push_back(figura);
     }
@@ -1013,10 +1014,25 @@ void VistaNivel2::actualizarDisparosGraficos()
         figurasDisparos.pop_back();
     }
 
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     for (int i = 0; i < (int)disparos.size(); i++)
     {
-        figurasDisparos[i]->setPos(MARGEN_X + disparos[i]->getX(),
-                                   MARGEN_Y + disparos[i]->getY());
+        // Hacia donde va: 0 abajo, 1 arriba, 2 izquierda, 3 derecha
+        int direccion = 0;
+        if (disparos[i]->getDirY() < 0) direccion = 1;
+        else if (disparos[i]->getDirX() < 0) direccion = 2;
+        else if (disparos[i]->getDirX() > 0) direccion = 3;
+
+        figurasDisparos[i]->setPixmap(spritesProyectil[direccion][(contadorCuadros / 4) % 4]);
+
+        // La imagen mide 24x24: la centramos sobre el disparo
+        float centroX = disparos[i]->getX() + disparos[i]->getAncho() / 2;
+        float centroY = disparos[i]->getY() + disparos[i]->getAlto() / 2;
+        figurasDisparos[i]->setPos(MARGEN_X + centroX - 12, MARGEN_Y + centroY - 12);
     }
 }
 
@@ -1225,4 +1241,18 @@ void VistaNivel2::cargarSpritesMono()
     }
 
     cargarAnimacion(monoMuerte, ruta + "muerte/muerte", 5);
+}
+
+void VistaNivel2::cargarSpritesPoderes()
+{
+    QString ruta = ":/sprites/nivel2/poderes/";
+    QString direcciones[4] = {"abajo", "arriba", "izquierda", "derecha"};
+
+    cargarAnimacion(spritesSuero, ruta + "suero/suero", 4);
+    cargarAnimacion(spritesPistola, ruta + "pistola/pistola", 4);
+
+    for (int d = 0; d < 4; d++)
+    {
+        cargarAnimacion(spritesProyectil[d], ruta + "proyectil/proyectil_" + direcciones[d], 4);
+    }
 }

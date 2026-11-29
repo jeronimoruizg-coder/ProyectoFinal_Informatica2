@@ -1,0 +1,28 @@
+<RCC>
+  <qresource prefix="/">
+    <file>sprites/nivel2/poderes/pistola/pistola_00.png</file>
+    <file>sprites/nivel2/poderes/pistola/pistola_01.png</file>
+    <file>sprites/nivel2/poderes/pistola/pistola_02.png</file>
+    <file>sprites/nivel2/poderes/pistola/pistola_03.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_abajo_00.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_abajo_01.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_abajo_02.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_abajo_03.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_arriba_00.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_arriba_01.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_arriba_02.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_arriba_03.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_derecha_00.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_derecha_01.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_derecha_02.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_derecha_03.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_izquierda_00.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_izquierda_01.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_izquierda_02.png</file>
+    <file>sprites/nivel2/poderes/proyectil/proyectil_izquierda_03.png</file>
+    <file>sprites/nivel2/poderes/suero/suero_00.png</file>
+    <file>sprites/nivel2/poderes/suero/suero_01.png</file>
+    <file>sprites/nivel2/poderes/suero/suero_02.png</file>
+    <file>sprites/nivel2/poderes/suero/suero_03.png</file>
+  </qresource>
+</RCC>
