@@ -38,6 +38,10 @@ private:
     // Para saber si Dexter se esta acercando
     int distanciaAnteriorDexter;
 
+    // Para la animacion de lanzar
+    float tiempoLanzando;
+    int dirLanzamientoFila, dirLanzamientoColumna;
+
     // ---- Percibir ----
     bool hayBombaEn(const std::vector<Bomba*> &bombas, int f, int c);
     bool estaLibre(Mapa &mapa, const std::vector<Bomba*> &bombas, int f, int c);
@@ -81,6 +85,14 @@ public:
 
     void morir();
     bool estaVivo() const;
+
+    // Para que la vista sepa que animacion mostrar
+    int getDirFila() const;
+    int getDirColumna() const;
+    bool estaLanzando() const;
+    float getTiempoLanzando() const;
+    int getDirLanzamientoFila() const;
+    int getDirLanzamientoColumna() const;
 };
 
 #endif // MONO_H

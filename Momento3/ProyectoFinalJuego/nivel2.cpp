@@ -428,6 +428,11 @@ void Nivel2::actualizarMonos(float intervaloTiempo)
 
         if (!mono->estaVivo())
         {
+            // Le avisamos a la vista donde murio para mostrar la animacion
+            muertesTipo.push_back(MUERTE_MONO);
+            muertesX.push_back(mono->getX() + mono->getAncho() / 2);
+            muertesY.push_back(mono->getY() + mono->getAlto() / 2);
+
             delete mono;
             monos.erase(monos.begin() + i);
         }

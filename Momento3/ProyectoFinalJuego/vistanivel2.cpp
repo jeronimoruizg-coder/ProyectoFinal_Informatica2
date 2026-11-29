@@ -48,6 +48,7 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
         cargarSpritesBomba();
         cargarSpritesArmadillo();
         cargarSpritesNiebla();
+        cargarSpritesMono();
         spritesCargados = true;
     }
     catch (const std::runtime_error &error)
@@ -698,10 +699,14 @@ void VistaNivel2::actualizarMonosGraficos()
     // Una figura por mono
     while (figurasMonos.size() < monos.size())
     {
-        QGraphicsRectItem *figura = escena->addRect(
-            0, 0, monos[0]->getAncho(), monos[0]->getAlto(),
-            QPen(Qt::black, 2), QBrush(QColor(30, 110, 50)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(9);
+
+        // Las imagenes del mono vienen grandes: lo dibujamos a la mitad
+        // con escalado suave para que no se vea pixelado de mas
+        figura->setTransformationMode(Qt::SmoothTransformation);
+        figura->setScale(0.5);
+
         figurasMonos.push_back(figura);
     }
 
@@ -711,10 +716,47 @@ void VistaNivel2::actualizarMonosGraficos()
         figurasMonos.pop_back();
     }
 
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     for (int i = 0; i < (int)monos.size(); i++)
     {
-        figurasMonos[i]->setPos(MARGEN_X + monos[i]->getX(),
-                                MARGEN_Y + monos[i]->getY());
+        Mono *mono = monos[i];
+
+        // Si esta lanzando mira hacia la semilla; si no, hacia donde camina
+        int dirFila = mono->getDirFila();
+        int dirColumna = mono->getDirColumna();
+        if (mono->estaLanzando())
+        {
+            dirFila = mono->getDirLanzamientoFila();
+            dirColumna = mono->getDirLanzamientoColumna();
+        }
+
+        // 0 abajo, 1 arriba, 2 izquierda, 3 derecha
+        int direccion = 0;
+        if (dirFila < 0) direccion = 1;
+        else if (dirColumna < 0) direccion = 2;
+        else if (dirColumna > 0) direccion = 3;
+
+        if (mono->estaLanzando())
+        {
+            // El lanzamiento dura 0.32 s: un fotograma cada 0.08 s
+            int fotograma = (0.32 - mono->getTiempoLanzando()) / 0.08;
+            if (fotograma < 0) fotograma = 0;
+            if (fotograma > 3) fotograma = 3;
+            figurasMonos[i]->setPixmap(monoLanzando[direccion][fotograma]);
+        }
+        else
+        {
+            figurasMonos[i]->setPixmap(monoCaminata[direccion][(contadorCuadros / 6) % 6]);
+        }
+
+        // La imagen (80x80) se ve de 40x40 por la escala: la centramos
+        float centroX = mono->getX() + mono->getAncho() / 2;
+        float centroY = mono->getY() + mono->getAlto() / 2;
+        figurasMonos[i]->setPos(MARGEN_X + centroX - 20, MARGEN_Y + centroY - 20);
     }
 }
 
@@ -1139,6 +1181,20 @@ void VistaNivel2::actualizarMuertesGraficas()
             figurasMuertes[i]->setOpacity(0.85);
         }
 
+        else if (spritesCargados && tiposMuertes[i] == Nivel2::MUERTE_MONO)
+        {
+            figurasMuertes[i]->setPixmap(monoMuerte[fotograma]);
+
+            // El mono se dibuja a la mitad: solo la primera vez ajustamos
+            // la escala y corremos la figura para que quede centrada
+            if (figurasMuertes[i]->scale() == 1.0)
+            {
+                figurasMuertes[i]->setTransformationMode(Qt::SmoothTransformation);
+                figurasMuertes[i]->setScale(0.5);
+                figurasMuertes[i]->moveBy(20, 20);
+            }
+        }
+
         cuadrosMuertes[i]--;
         i++;
     }
@@ -1155,4 +1211,18 @@ void VistaNivel2::cargarSpritesNiebla()
     }
 
     cargarAnimacion(nieblaMuerte, ruta + "muerte/muerte", 5);
+}
+
+void VistaNivel2::cargarSpritesMono()
+{
+    QString ruta = ":/sprites/nivel2/mono/";
+    QString direcciones[4] = {"abajo", "arriba", "izquierda", "derecha"};
+
+    for (int d = 0; d < 4; d++)
+    {
+        cargarAnimacion(monoCaminata[d], ruta + "caminata/caminata_" + direcciones[d], 6);
+        cargarAnimacion(monoLanzando[d], ruta + "lanzando/lanzando_" + direcciones[d], 4);
+    }
+
+    cargarAnimacion(monoMuerte, ruta + "muerte/muerte", 5);
 }
