@@ -1,0 +1,6 @@
+<!DOCTYPE RCC>
+<RCC>
+    <qresource prefix="/">
+        <file>escenarios/fondo_nivel2.png</file>
+    </qresource>
+</RCC>

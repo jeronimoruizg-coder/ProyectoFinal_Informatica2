@@ -525,3 +525,6 @@ void Dexter::detenerImpulso()
     impulsoX = 0;
     impulsoY = 0;
 }
+
+float Dexter::getImpulsoX() const { return impulsoX; }
+float Dexter::getImpulsoY() const { return impulsoY; }

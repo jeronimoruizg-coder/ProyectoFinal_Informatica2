@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<RCC>
+  <qresource prefix="/">
+    <file>sprites/nivel2/mapa/pared_fija/pared_fija_00.png</file>
+    <file>sprites/nivel2/mapa/pared_rompible/pared_rompible_00.png</file>
+    <file>sprites/nivel2/mapa/piso/piso_00.png</file>
+    <file>sprites/nivel2/mapa/piso/piso_01.png</file>
+    <file>sprites/nivel2/mapa/piso/piso_02.png</file>
+    <file>sprites/nivel2/mapa/puerta/puerta_abierta_00.png</file>
+    <file>sprites/nivel2/mapa/puerta/puerta_cerrada_00.png</file>
+    <file>sprites/nivel2/mapa/rompiendose/rompiendose_00.png</file>
+    <file>sprites/nivel2/mapa/rompiendose/rompiendose_01.png</file>
+    <file>sprites/nivel2/mapa/rompiendose/rompiendose_02.png</file>
+    <file>sprites/nivel2/mapa/rompiendose/rompiendose_03.png</file>
+    <file>sprites/nivel2/mapa/rompiendose/rompiendose_04.png</file>
+  </qresource>
+</RCC>

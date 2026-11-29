@@ -13,19 +13,50 @@ VistaNivel2::VistaNivel2(bool dificultad): nivel(dificultad)
     partidaPausada = false;
     partidaTerminada = false;
     contadorCuadros = 0;
+    cuadrosDisparo = 0;
+    cuadrosEmpujado = 0;
+    estabaEmpujado = false;
+    animacionEmpujado = nullptr;
+    cuadrosMuerte = -1;
 
     escena = new QGraphicsScene(this);
     escena->setSceneRect(0, 0, 1280, 720);
     setScene(escena);
     escena->setBackgroundBrush(QBrush(QColor(30, 30, 40)));
 
-    crearMapa();
-
-    // Por ahora Dexter es un cuadro azul
-    Dexter &dexter = nivel.getDexter();
-    figuraDexter = escena->addRect(0, 0, dexter.getAncho(), dexter.getAlto(),
-                                   QPen(Qt::black), QBrush(QColor(40, 110, 220)));
+    // Dexter ahora es una imagen; empieza vacia hasta cargar los sprites
+    figuraDexter = escena->addPixmap(QPixmap());
     figuraDexter->setZValue(10);
+
+    // Igual que en el nivel 1: si falta una imagen avisamos cual es
+    spritesCargados = false;
+    try
+    {
+        // Fondo del nivel 2 (igual que el del nivel 1, detras de todo)
+        QPixmap fondo(":/escenarios/fondo_nivel2.png");
+        if (fondo.isNull())
+        {
+            throw std::runtime_error("No se pudo cargar el escenario del nivel 2");
+        }
+
+        QGraphicsPixmapItem *figuraFondo = escena->addPixmap(fondo);
+        figuraFondo->setPos(0, 0);
+        figuraFondo->setZValue(-100);
+
+        cargarSpritesMapa();
+        cargarSpritesDexter();
+        cargarSpritesBomba();
+        spritesCargados = true;
+    }
+    catch (const std::runtime_error &error)
+    {
+        QMessageBox::critical(this, "Error de recursos", error.what());
+    }
+
+    // El mapa se crea despues de cargar los sprites
+    crearMapa();
+    actualizarMapaGrafico();
+
     actualizarDexter();
 
     // Contador de vidas
@@ -104,29 +135,89 @@ void VistaNivel2::crearMapa()
     {
         for (int c = 0; c < Mapa::COLUMNAS; c++)
         {
-            figurasCasillas[f][c] = escena->addRect(
-                MARGEN_X + c * tam, MARGEN_Y + f * tam, tam, tam,
-                QPen(QColor(0, 0, 0, 60)),
-                QBrush(colorCasilla(mapa.getCasilla(f, c))));
+            // Capa 1: piso. Alternamos las 3 variaciones con una cuenta
+            // que siempre da lo mismo para la misma casilla
+            figurasPiso[f][c] = escena->addPixmap(QPixmap());
+            figurasPiso[f][c]->setPos(MARGEN_X + c * tam, MARGEN_Y + f * tam);
+            figurasPiso[f][c]->setZValue(0);
+
+            if (spritesCargados)
+            {
+                figurasPiso[f][c]->setPixmap(spritesPiso[(f * 7 + c * 3) % 3]);
+            }
+
+            // Capa 2: paredes y puerta (la imagen se pone en actualizarMapaGrafico)
+            figurasCasillas[f][c] = escena->addPixmap(QPixmap());
+            figurasCasillas[f][c]->setPos(MARGEN_X + c * tam, MARGEN_Y + f * tam);
+            figurasCasillas[f][c]->setZValue(1);
+
+            tipoAnterior[f][c] = mapa.getCasilla(f, c);
+            cuadrosRompiendose[f][c] = 0;
         }
     }
 }
 
-// Repinta las casillas que cambiaron (paredes rotas o puerta abierta)
+// Revisa cada casilla del mapa y le pone la imagen que toca:
+// roca, caja, puerta (roja o verde) o nada si es pasillo.
+// Si una caja se acaba de romper, muestra la animacion de las astillas
 void VistaNivel2::actualizarMapaGrafico()
 {
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     Mapa &mapa = nivel.getMapa();
 
     for (int f = 0; f < Mapa::FILAS; f++)
     {
         for (int c = 0; c < Mapa::COLUMNAS; c++)
         {
-            QColor nuevoColor = colorCasilla(mapa.getCasilla(f, c));
+            int tipo = mapa.getCasilla(f, c);
+            QGraphicsPixmapItem *figura = figurasCasillas[f][c];
 
-            // Solo cambiamos el color si es distinto al actual
-            if (figurasCasillas[f][c]->brush().color() != nuevoColor)
+            // Si antes era caja y ahora es pasillo, se acaba de romper
+            if (tipoAnterior[f][c] == Mapa::PARED_ROMPIBLE && tipo == Mapa::PASILLO)
             {
-                figurasCasillas[f][c]->setBrush(QBrush(nuevoColor));
+                cuadrosRompiendose[f][c] = 25;   // 5 fotogramas x 5 cuadros
+            }
+            tipoAnterior[f][c] = tipo;
+
+            if (cuadrosRompiendose[f][c] > 0)
+            {
+                // Caja rompiendose: avanza un fotograma cada 5 cuadros
+                int fotograma = (25 - cuadrosRompiendose[f][c]) / 5;
+                figura->setPixmap(spritesRompiendose[fotograma]);
+                figura->show();
+                cuadrosRompiendose[f][c]--;
+            }
+            else if (tipo == Mapa::PARED_FIJA)
+            {
+                figura->setPixmap(spritesParedFija[0]);
+                figura->show();
+            }
+            else if (tipo == Mapa::PARED_ROMPIBLE)
+            {
+                figura->setPixmap(spritesParedRompible[0]);
+                figura->show();
+            }
+            else if (tipo == Mapa::PUERTA)
+            {
+                // Luz roja si esta cerrada, verde si ya se abrio
+                if (mapa.estaPuertaAbierta())
+                {
+                    figura->setPixmap(spritesPuertaAbierta[0]);
+                }
+                else
+                {
+                    figura->setPixmap(spritesPuertaCerrada[0]);
+                }
+                figura->show();
+            }
+            else
+            {
+                // Pasillo: solo se ve el piso de abajo
+                figura->hide();
             }
         }
     }
@@ -159,17 +250,120 @@ void VistaNivel2::actualizarDexter()
 {
     Dexter &dexter = nivel.getDexter();
 
-    figuraDexter->setPos(MARGEN_X + dexter.getX(), MARGEN_Y + dexter.getY());
-
-    // Parpadea en rojo mientras es invulnerable
-    if (dexter.debeTitilarRojo())
+    // Si no se pudieron cargar las imagenes no hay nada que dibujar
+    if (!spritesCargados)
     {
-        figuraDexter->setBrush(QBrush(QColor(220, 40, 40)));
+        return;
+    }
+
+    bool seMueve = arribaPresionada || abajoPresionada ||
+                   izquierdaPresionada || derechaPresionada;
+
+    // Escogemos las animaciones de la direccion en la que mira
+    const std::vector<QPixmap> *caminata = &caminataAbajo;
+    const std::vector<QPixmap> *reposo = &reposoAbajo;
+    const std::vector<QPixmap> *disparo = &disparoAbajo;
+    const std::vector<QPixmap> *muerte = &muerteAbajo;
+
+    if (dexter.getMirandoY() < 0)
+    {
+        caminata = &caminataArriba;
+        reposo = &reposoArriba;
+        disparo = &disparoArriba;
+        muerte = &muerteArriba;
+    }
+    else if (dexter.getMirandoX() < 0)
+    {
+        caminata = &caminataIzquierda;
+        reposo = &reposoIzquierda;
+        disparo = &disparoIzquierda;
+        muerte = &muerteIzquierda;
+    }
+    else if (dexter.getMirandoX() > 0)
+    {
+        caminata = &caminataDerecha;
+        reposo = &reposoDerecha;
+        disparo = &disparoDerecha;
+        muerte = &muerteDerecha;
+    }
+
+    // Detectamos el momento del golpe: antes no tenia impulso y ahora si
+    bool empujadoAhora = dexter.getImpulsoX() != 0 || dexter.getImpulsoY() != 0;
+
+    if (empujadoAhora && !estabaEmpujado)
+    {
+        cuadrosEmpujado = 36;   // 6 fotogramas x 6 cuadros cada uno
+
+        // Dexter queda mirando hacia el armadillo, contrario al empujon
+        if (dexter.getImpulsoX() < 0)
+        {
+            animacionEmpujado = &empujadoDerecha;
+        }
+        else if (dexter.getImpulsoX() > 0)
+        {
+            animacionEmpujado = &empujadoIzquierda;
+        }
+        else if (dexter.getImpulsoY() < 0)
+        {
+            animacionEmpujado = &empujadoAbajo;
+        }
+        else
+        {
+            animacionEmpujado = &empujadoArriba;
+        }
+    }
+    estabaEmpujado = empujadoAhora;
+
+    // Prioridad: muerte > empujado > disparando > caminando > quieto
+    int fotograma;
+    if (cuadrosMuerte >= 0)
+    {
+        // Un fotograma cada 8 cuadros; al final se queda en el ultimo (tendido)
+        fotograma = (48 - cuadrosMuerte) / 8;
+        if (fotograma > 5)
+        {
+            fotograma = 5;
+        }
+        figuraDexter->setPixmap((*muerte)[fotograma]);
+
+        if (cuadrosMuerte > 0)
+        {
+            cuadrosMuerte--;
+        }
+    }
+    else if (cuadrosEmpujado > 0 && animacionEmpujado != nullptr)
+    {
+        // Avanza un fotograma cada 6 cuadros, de 0 a 5
+        fotograma = (36 - cuadrosEmpujado) / 6;
+        figuraDexter->setPixmap((*animacionEmpujado)[fotograma]);
+        cuadrosEmpujado--;
+    }
+    else if (cuadrosDisparo > 0)
+    {
+        // Avanza un fotograma cada 4 cuadros, de 0 a 5
+        fotograma = (24 - cuadrosDisparo) / 4;
+        figuraDexter->setPixmap((*disparo)[fotograma]);
+        cuadrosDisparo--;
+    }
+    else if (seMueve)
+    {
+        fotograma = (contadorCuadros / 6) % caminata->size();
+        figuraDexter->setPixmap((*caminata)[fotograma]);
     }
     else
     {
-        figuraDexter->setBrush(QBrush(QColor(40, 110, 220)));
+        fotograma = (contadorCuadros / 12) % reposo->size();
+        figuraDexter->setPixmap((*reposo)[fotograma]);
     }
+
+    // La imagen mide 80x80 pero Dexter ocupa el centro.
+    // La centramos sobre el cuerpo fisico de Dexter (36x36)
+    float centroX = dexter.getX() + dexter.getAncho() / 2;
+    float centroY = dexter.getY() + dexter.getAlto() / 2;
+    figuraDexter->setPos(MARGEN_X + centroX - 41, MARGEN_Y + centroY - 45);
+
+    // Mientras es invulnerable parpadea; muerto ya no parpadea
+    figuraDexter->setVisible(cuadrosMuerte >= 0 || !dexter.debeTitilarRojo());
 }
 
 void VistaNivel2::actualizarContadorVidas()
@@ -193,8 +387,7 @@ void VistaNivel2::actualizarBombasGraficas()
     // Creamos figuras si hay mas bombas que figuras
     while (figurasBombas.size() < bombas.size())
     {
-        QGraphicsEllipseItem *figura = escena->addEllipse(
-            0, 0, tam - 12, tam - 12, QPen(Qt::black), QBrush(QColor(20, 20, 20)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(5);
         figurasBombas.push_back(figura);
     }
@@ -209,7 +402,7 @@ void VistaNivel2::actualizarBombasGraficas()
     for (int i = 0; i < (int)bombas.size(); i++)
     {
         // Cuando explota, la bomba ya no se dibuja (se ve el fuego)
-        if (bombas[i]->haExplotado())
+        if (bombas[i]->haExplotado() || !spritesCargados)
         {
             figurasBombas[i]->hide();
             continue;
@@ -217,12 +410,23 @@ void VistaNivel2::actualizarBombasGraficas()
 
         figurasBombas[i]->show();
 
-        // La semilla del mono se dibuja distinto: mas pequena y volando
+        // En el ultimo segundo parpadea (se pone transparente a ratos)
+        bool parpadeo = bombas[i]->getTiempoMecha() < 1 &&
+                        int(bombas[i]->getTiempoMecha() * 8) % 2 == 0;
+        if (parpadeo)
+        {
+            figurasBombas[i]->setOpacity(0.4);
+        }
+        else
+        {
+            figurasBombas[i]->setOpacity(1.0);
+        }
+
+        // La semilla del mono va volando desde el mono hasta su casilla
         if (bombas[i]->esSemillaDelMono())
         {
-            figurasBombas[i]->setRect(0, 0, 24, 24);
+            figurasBombas[i]->setPixmap(spriteSemilla);
 
-            // Va desde la casilla del mono hasta la casilla destino
             float progreso = bombas[i]->getProgresoVuelo();
             float origenX = bombas[i]->getColumnaOrigen() * tam;
             float origenY = bombas[i]->getFilaOrigen() * tam;
@@ -235,41 +439,23 @@ void VistaNivel2::actualizarBombasGraficas()
             // Arco: sube en la mitad del vuelo y baja al caer
             semillaY = semillaY - 4 * progreso * (1 - progreso) * 30;
 
-            // +12 para que quede centrada en la casilla
-            figurasBombas[i]->setPos(MARGEN_X + semillaX + 12,
-                                     MARGEN_Y + semillaY + 12);
-
-            // En el ultimo segundo parpadea en rojo, si no es verde
-            bool parpadeoSemilla = bombas[i]->getTiempoMecha() < 1 &&
-                                   int(bombas[i]->getTiempoMecha() * 8) % 2 == 0;
-            if (parpadeoSemilla)
-            {
-                figurasBombas[i]->setBrush(QBrush(QColor(200, 30, 30)));
-            }
-            else
-            {
-                figurasBombas[i]->setBrush(QBrush(QColor(120, 200, 60)));
-            }
+            // La imagen mide 32: +8 para centrarla en la casilla de 48
+            figurasBombas[i]->setPos(MARGEN_X + semillaX + 8, MARGEN_Y + semillaY + 8);
             continue;
         }
 
-        // Bomba normal de Dexter
-        figurasBombas[i]->setRect(0, 0, tam - 12, tam - 12);
-        figurasBombas[i]->setPos(MARGEN_X + bombas[i]->getX() + 6,
-                                 MARGEN_Y + bombas[i]->getY() + 6);
+        // Bomba de Dexter: la mecha se acorta segun el tiempo que le queda
+        // (la mecha dura 2.5 s y hay 6 fotogramas)
+        int fotograma = (int)((2.5 - bombas[i]->getTiempoMecha()) / 2.5 * 6);
+        if (fotograma < 0) fotograma = 0;
+        if (fotograma > 5) fotograma = 5;
 
-        // En el ultimo segundo parpadea en rojo para avisar
-        bool parpadeo = bombas[i]->getTiempoMecha() < 1 &&
-                        int(bombas[i]->getTiempoMecha() * 8) % 2 == 0;
-
-        if (parpadeo)
-        {
-            figurasBombas[i]->setBrush(QBrush(QColor(200, 30, 30)));
-        }
-        else
-        {
-            figurasBombas[i]->setBrush(QBrush(QColor(20, 20, 20)));
-        }
+        // La imagen mide 32: la dibujamos 1.5 veces mas grande para que
+        // ocupe la casilla de 48, asi que ya no hace falta el +8 para centrarla
+        figurasBombas[i]->setPixmap(spritesMecha[fotograma]);
+        figurasBombas[i]->setScale(1.5);
+        figurasBombas[i]->setPos(MARGEN_X + bombas[i]->getX(),
+                                 MARGEN_Y + bombas[i]->getY());
     }
 }
 
@@ -288,8 +474,7 @@ void VistaNivel2::actualizarFuegoGrafico()
     // Ajustamos la cantidad de figuras de fuego
     while ((int)figurasFuego.size() < totalFuego)
     {
-        QGraphicsRectItem *figura = escena->addRect(
-            0, 0, tam, tam, QPen(Qt::NoPen), QBrush(QColor(255, 140, 0, 200)));
+        QGraphicsPixmapItem *figura = escena->addPixmap(QPixmap());
         figura->setZValue(6);
         figurasFuego.push_back(figura);
     }
@@ -300,14 +485,70 @@ void VistaNivel2::actualizarFuegoGrafico()
         figurasFuego.pop_back();
     }
 
-    // Ponemos cada figura en su casilla
+    if (!spritesCargados)
+    {
+        return;
+    }
+
     int indice = 0;
     for (int i = 0; i < (int)bombas.size(); i++)
     {
-        for (int k = 0; k < bombas[i]->getCantidadFuego(); k++)
+        Bomba *bomba = bombas[i];
+
+        // La bomba tiene 8 fotogramas de explosion y los sprites 5
+        int fotograma = bomba->getFotogramaExplosion() * 5 / 8;
+
+        for (int k = 0; k < bomba->getCantidadFuego(); k++)
         {
-            figurasFuego[indice]->setPos(MARGEN_X + bombas[i]->getColumnaFuego(k) * tam,
-                                         MARGEN_Y + bombas[i]->getFilaFuego(k) * tam);
+            int f = bomba->getFilaFuego(k);
+            int c = bomba->getColumnaFuego(k);
+
+            // Que pieza toca: centro, tramo o punta
+            const std::vector<QPixmap> *pieza = &fuegoCentro;
+            int distanciaFila = f - bomba->getFila();
+            int distanciaColumna = c - bomba->getColumna();
+
+            if (distanciaColumna != 0)
+            {
+                // Brazo horizontal: si sigue habiendo fuego mas alla es tramo, si no es punta
+                int paso = 1;
+                if (distanciaColumna < 0) paso = -1;
+
+                if (bomba->hayFuegoEn(f, c + paso))
+                {
+                    pieza = &fuegoHorizontal;
+                }
+                else if (paso > 0)
+                {
+                    pieza = &puntaDerecha;
+                }
+                else
+                {
+                    pieza = &puntaIzquierda;
+                }
+            }
+            else if (distanciaFila != 0)
+            {
+                // Brazo vertical, igual que el horizontal
+                int paso = 1;
+                if (distanciaFila < 0) paso = -1;
+
+                if (bomba->hayFuegoEn(f + paso, c))
+                {
+                    pieza = &fuegoVertical;
+                }
+                else if (paso > 0)
+                {
+                    pieza = &puntaAbajo;
+                }
+                else
+                {
+                    pieza = &puntaArriba;
+                }
+            }
+
+            figurasFuego[indice]->setPixmap((*pieza)[fotograma]);
+            figurasFuego[indice]->setPos(MARGEN_X + c * tam, MARGEN_Y + f * tam);
             indice++;
         }
     }
@@ -454,9 +695,21 @@ void VistaNivel2::actualizarJuego()
     actualizarContadorVidas();
     actualizarTextoPoderes();
 
-    if (nivel.haPerdido() || nivel.haGanado())
+    if (nivel.haGanado())
     {
         finalizarPartida();
+    }
+    else if (nivel.haPerdido())
+    {
+        // Primero se ve a Dexter cayendo y despues sale el mensaje
+        if (cuadrosMuerte < 0)
+        {
+            cuadrosMuerte = 48;   // 6 fotogramas x 8 cuadros
+        }
+        else if (cuadrosMuerte == 0)
+        {
+            finalizarPartida();
+        }
     }
 }
 
@@ -484,7 +737,17 @@ void VistaNivel2::keyPressEvent(QKeyEvent *evento)
     else if (evento->key() == Qt::Key_A) izquierdaPresionada = true;
     else if (evento->key() == Qt::Key_D) derechaPresionada = true;
     else if (evento->key() == Qt::Key_Space) nivel.ponerBomba();
-        else if (evento->key() == Qt::Key_J) nivel.disparar();
+    else if (evento->key() == Qt::Key_J)
+    {
+        // Si de verdad salio un disparo, Dexter hace la animacion
+        int disparosAntes = nivel.getDisparos().size();
+        nivel.disparar();
+
+        if ((int)nivel.getDisparos().size() > disparosAntes)
+        {
+            cuadrosDisparo = 24;   // 6 fotogramas x 4 cuadros cada uno
+        }
+    }
     else QGraphicsView::keyPressEvent(evento);
 }
 
@@ -676,4 +939,83 @@ void VistaNivel2::actualizarTextoPoderes()
     {
         textoPoderes->setPlainText(nuevoTexto);
     }
+}
+
+//--------------------------------------------------- Sprites ----------------------------------//
+
+// Carga los fotogramas prefijo_00.png, prefijo_01.png... en el vector
+void VistaNivel2::cargarAnimacion(std::vector<QPixmap> &sprites, QString prefijo, int cantidad)
+{
+    for (int i = 0; i < cantidad; i++)
+    {
+        // Numero con dos digitos: 0 -> "00", 1 -> "01"...
+        QString nombre = prefijo + "_" + QString::number(i).rightJustified(2, '0') + ".png";
+
+        QPixmap imagen(nombre);
+        if (imagen.isNull())
+        {
+            throw std::runtime_error(("No se pudo cargar: " + nombre).toStdString());
+        }
+        sprites.push_back(imagen);
+    }
+}
+
+void VistaNivel2::cargarSpritesDexter()
+{
+    cargarAnimacion(caminataArriba, ":/sprites/nivel2/dexter/caminata/caminata_arriba", 6);
+    cargarAnimacion(caminataAbajo, ":/sprites/nivel2/dexter/caminata/caminata_abajo", 6);
+    cargarAnimacion(caminataIzquierda, ":/sprites/nivel2/dexter/caminata/caminata_izquierda", 6);
+    cargarAnimacion(caminataDerecha, ":/sprites/nivel2/dexter/caminata/caminata_derecha", 6);
+
+    cargarAnimacion(reposoArriba, ":/sprites/nivel2/dexter/reposo/reposo_arriba", 6);
+    cargarAnimacion(reposoAbajo, ":/sprites/nivel2/dexter/reposo/reposo_abajo", 6);
+    cargarAnimacion(reposoIzquierda, ":/sprites/nivel2/dexter/reposo/reposo_izquierda", 6);
+    cargarAnimacion(reposoDerecha, ":/sprites/nivel2/dexter/reposo/reposo_derecha", 6);
+
+
+    cargarAnimacion(disparoArriba, ":/sprites/nivel2/dexter/disparo/disparo_arriba", 6);
+    cargarAnimacion(disparoAbajo, ":/sprites/nivel2/dexter/disparo/disparo_abajo", 6);
+    cargarAnimacion(disparoIzquierda, ":/sprites/nivel2/dexter/disparo/disparo_izquierda", 6);
+    cargarAnimacion(disparoDerecha, ":/sprites/nivel2/dexter/disparo/disparo_derecha", 6);
+
+
+    cargarAnimacion(empujadoArriba, ":/sprites/nivel2/dexter/empujado/empujado_arriba", 6);
+    cargarAnimacion(empujadoAbajo, ":/sprites/nivel2/dexter/empujado/empujado_abajo", 6);
+    cargarAnimacion(empujadoIzquierda, ":/sprites/nivel2/dexter/empujado/empujado_izquierda", 6);
+    cargarAnimacion(empujadoDerecha, ":/sprites/nivel2/dexter/empujado/empujado_derecha", 6);
+
+    cargarAnimacion(muerteArriba, ":/sprites/nivel2/dexter/muerte/muerte_arriba", 6);
+    cargarAnimacion(muerteAbajo, ":/sprites/nivel2/dexter/muerte/muerte_abajo", 6);
+    cargarAnimacion(muerteIzquierda, ":/sprites/nivel2/dexter/muerte/muerte_izquierda", 6);
+    cargarAnimacion(muerteDerecha, ":/sprites/nivel2/dexter/muerte/muerte_derecha", 6);
+}
+
+void VistaNivel2::cargarSpritesBomba()
+{
+    cargarAnimacion(spritesMecha, ":/sprites/nivel2/bomba/mecha/mecha", 6);
+
+    cargarAnimacion(fuegoCentro, ":/sprites/nivel2/bomba/explosion_centro/centro", 5);
+    cargarAnimacion(fuegoHorizontal, ":/sprites/nivel2/bomba/explosion_horizontal/horizontal", 5);
+    cargarAnimacion(fuegoVertical, ":/sprites/nivel2/bomba/explosion_vertical/vertical", 5);
+    cargarAnimacion(puntaArriba, ":/sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba", 5);
+    cargarAnimacion(puntaAbajo, ":/sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo", 5);
+    cargarAnimacion(puntaIzquierda, ":/sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda", 5);
+    cargarAnimacion(puntaDerecha, ":/sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha", 5);
+
+    // La semilla del mono reutiliza la del nivel 1
+    spriteSemilla = QPixmap(":/sprites/objetos/semilla/semilla_00.png");
+    if (spriteSemilla.isNull())
+    {
+        throw std::runtime_error("No se pudo cargar la semilla del nivel 1");
+    }
+}
+
+void VistaNivel2::cargarSpritesMapa()
+{
+    cargarAnimacion(spritesPiso, ":/sprites/nivel2/mapa/piso/piso", 3);
+    cargarAnimacion(spritesParedFija, ":/sprites/nivel2/mapa/pared_fija/pared_fija", 1);
+    cargarAnimacion(spritesParedRompible, ":/sprites/nivel2/mapa/pared_rompible/pared_rompible", 1);
+    cargarAnimacion(spritesRompiendose, ":/sprites/nivel2/mapa/rompiendose/rompiendose", 5);
+    cargarAnimacion(spritesPuertaCerrada, ":/sprites/nivel2/mapa/puerta/puerta_cerrada", 1);
+    cargarAnimacion(spritesPuertaAbierta, ":/sprites/nivel2/mapa/puerta/puerta_abierta", 1);
 }

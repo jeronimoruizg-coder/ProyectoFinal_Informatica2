@@ -1,0 +1,46 @@
+<!DOCTYPE RCC>
+<RCC>
+    <qresource prefix="/">
+        <file>sprites/nivel2/bomba/mecha/mecha_00.png</file>
+        <file>sprites/nivel2/bomba/mecha/mecha_01.png</file>
+        <file>sprites/nivel2/bomba/mecha/mecha_02.png</file>
+        <file>sprites/nivel2/bomba/mecha/mecha_03.png</file>
+        <file>sprites/nivel2/bomba/mecha/mecha_04.png</file>
+        <file>sprites/nivel2/bomba/mecha/mecha_05.png</file>
+        <file>sprites/nivel2/bomba/explosion_centro/centro_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_centro/centro_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_centro/centro_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_centro/centro_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_centro/centro_04.png</file>
+        <file>sprites/nivel2/bomba/explosion_horizontal/horizontal_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_horizontal/horizontal_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_horizontal/horizontal_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_horizontal/horizontal_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_horizontal/horizontal_04.png</file>
+        <file>sprites/nivel2/bomba/explosion_vertical/vertical_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_vertical/vertical_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_vertical/vertical_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_vertical/vertical_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_vertical/vertical_04.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_arriba/punta_arriba_04.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_abajo/punta_abajo_04.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_izquierda/punta_izquierda_04.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha_00.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha_01.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha_02.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha_03.png</file>
+        <file>sprites/nivel2/bomba/explosion_punta_derecha/punta_derecha_04.png</file>
+    </qresource>
+</RCC>

@@ -11,6 +11,10 @@
 #include <QGraphicsEllipseItem>
 #include <QPushButton>
 #include <QGraphicsProxyWidget>
+#include <QGraphicsPixmapItem>
+#include <QPixmap>
+#include <QMessageBox>
+#include <stdexcept>
 #include <vector>
 #include "nivel2.h"
 
@@ -27,14 +31,72 @@ private:
     static const int MARGEN_Y = 48;
 
     //--------------------------------------------------- Mapa -------------------------------------//
-    QGraphicsRectItem *figurasCasillas[Mapa::FILAS][Mapa::COLUMNAS];
+    // Capa 1: el piso, en todas las casillas
+    QGraphicsPixmapItem *figurasPiso[Mapa::FILAS][Mapa::COLUMNAS];
+    // Capa 2: paredes y puerta encima del piso (se esconde en los pasillos)
+    QGraphicsPixmapItem *figurasCasillas[Mapa::FILAS][Mapa::COLUMNAS];
+
+    // Para la animacion de la caja rompiendose
+    int tipoAnterior[Mapa::FILAS][Mapa::COLUMNAS];
+    int cuadrosRompiendose[Mapa::FILAS][Mapa::COLUMNAS];
+
     void crearMapa();
     void actualizarMapaGrafico();
     QColor colorCasilla(int tipo);
 
+    // Sprites del mapa
+    std::vector<QPixmap> spritesPiso;
+    std::vector<QPixmap> spritesParedFija;
+    std::vector<QPixmap> spritesParedRompible;
+    std::vector<QPixmap> spritesRompiendose;
+    std::vector<QPixmap> spritesPuertaCerrada;
+    std::vector<QPixmap> spritesPuertaAbierta;
+    void cargarSpritesMapa();
+
+
     //--------------------------------------------------- Dexter -----------------------------------//
-    QGraphicsRectItem *figuraDexter;
+    QGraphicsPixmapItem *figuraDexter;
     void actualizarDexter();
+
+    // Animacion de caminar en cada direccion (6 fotogramas cada una)
+    std::vector<QPixmap> caminataArriba;
+    std::vector<QPixmap> caminataAbajo;
+    std::vector<QPixmap> caminataIzquierda;
+    std::vector<QPixmap> caminataDerecha;
+
+    // Animacion de reposo (cuando esta quieto)
+    std::vector<QPixmap> reposoArriba;
+    std::vector<QPixmap> reposoAbajo;
+    std::vector<QPixmap> reposoIzquierda;
+    std::vector<QPixmap> reposoDerecha;
+
+    // Animacion de disparo (cuando presiona J con la pistola)
+    std::vector<QPixmap> disparoArriba;
+    std::vector<QPixmap> disparoAbajo;
+    std::vector<QPixmap> disparoIzquierda;
+    std::vector<QPixmap> disparoDerecha;
+    int cuadrosDisparo;   // cuantos cuadros le faltan a la animacion de disparo
+
+    // Animacion de cuando el armadillo lo empuja
+    std::vector<QPixmap> empujadoArriba;
+    std::vector<QPixmap> empujadoAbajo;
+    std::vector<QPixmap> empujadoIzquierda;
+    std::vector<QPixmap> empujadoDerecha;
+    int cuadrosEmpujado;                            // cuadros que le faltan a la animacion
+    bool estabaEmpujado;                            // para detectar el momento del golpe
+    const std::vector<QPixmap> *animacionEmpujado;  // la que toca segun el empujon
+
+    // Animacion de muerte (cuando se queda sin vidas)
+    std::vector<QPixmap> muerteArriba;
+    std::vector<QPixmap> muerteAbajo;
+    std::vector<QPixmap> muerteIzquierda;
+    std::vector<QPixmap> muerteDerecha;
+    int cuadrosMuerte;   // -1 = sigue vivo; si no, cuadros que faltan para el mensaje
+
+    bool spritesCargados;
+
+    void cargarAnimacion(std::vector<QPixmap> &sprites, QString prefijo, int cantidad);
+    void cargarSpritesDexter();
 
     // Contador de vidas
     QGraphicsTextItem *textoVidas;
@@ -42,11 +104,26 @@ private:
 
     //--------------------------------------------------- Bombas -----------------------------------//
     // Una figura por cada bomba del nivel
-    std::vector<QGraphicsEllipseItem*> figurasBombas;
+    std::vector<QGraphicsPixmapItem*> figurasBombas;
     // Una figura por cada casilla con fuego
-    std::vector<QGraphicsRectItem*> figurasFuego;
+    std::vector<QGraphicsPixmapItem*> figurasFuego;
     void actualizarBombasGraficas();
     void actualizarFuegoGrafico();
+
+    // Sprites de la bomba: la mecha se va acortando
+    std::vector<QPixmap> spritesMecha;
+    QPixmap spriteSemilla;   // la semilla del nivel 1 de Jerónimo
+
+    // Piezas de la explosion en cruz (5 fotogramas cada una)
+    std::vector<QPixmap> fuegoCentro;
+    std::vector<QPixmap> fuegoHorizontal;
+    std::vector<QPixmap> fuegoVertical;
+    std::vector<QPixmap> puntaArriba;
+    std::vector<QPixmap> puntaAbajo;
+    std::vector<QPixmap> puntaIzquierda;
+    std::vector<QPixmap> puntaDerecha;
+
+    void cargarSpritesBomba();
 
     //--------------------------------------------------- Enemigos ---------------------------------//
     // Una figura por cada niebla viva
